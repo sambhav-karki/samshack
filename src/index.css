@@ -15,14 +15,14 @@
   --receipt-shade: #d5cab2;
   --oxblood: #8c2626;
   --oxblood-hi: #a83333;
+  --oxblood-dark: #592127;
   --brass: #c99738;
   --brass-dark: #8c631c;
   --brass-hi: #e0b55a;
   --bureau-good: #3c7a47;
+  --bureau-good-dark: #285430;
   --terminal-body: #bdb49f;
   --terminal-shade: #8f8673;
-  --card-starter: #7c6d5c;
-  --card-starter-hi: #9a8874;
   --pixel-scale: 1;
 }
 
@@ -58,7 +58,7 @@ body,
   background-color: var(--desk-void);
 }
 
-/* Exact 640x360 virtual game canvas, integer-scaled only */
+/* Exact 640x360 virtual game canvas, whole-integer scaled only */
 .pixel-stage {
   width: 640px;
   height: 360px;
@@ -67,41 +67,51 @@ body,
   background-color: var(--desk-wood);
   border: 2px solid var(--ink);
   display: grid;
-  grid-template-rows: 24px 1fr 24px;
+  grid-template-rows: 22px 312px 22px;
   position: relative;
   overflow: hidden;
   user-select: none;
 }
 
-/* Top countertop rail */
+/* =========================================================================
+   Top Countertop Rail (22px)
+   ========================================================================= */
 .counter-rail {
   background-color: var(--desk-wood-dark);
   border-bottom: 2px solid var(--ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 8px;
+  padding: 0 6px;
   color: var(--manila);
   font-size: 8px;
   line-height: 1;
 }
 
+.rail-left,
+.rail-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
 .brand-plaque {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   background-color: var(--brass);
   color: var(--ink);
   border: 1px solid var(--ink);
-  padding: 2px 6px;
+  padding: 2px 5px;
   font-weight: 700;
   box-shadow: 2px 2px 0px var(--ink);
 }
 
-.rail-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.clock-tag {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--manila-shade);
   font-variant-numeric: tabular-nums;
 }
 
@@ -113,246 +123,879 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+.rail-btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 7px;
+  line-height: 1;
+  padding: 2px 5px;
+  border: 1px solid var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.rail-btn:hover:not(:disabled) {
+  background-color: var(--brass-hi);
+}
+
+.rail-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+}
+
+.rail-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rail-btn--paused {
+  background-color: var(--brass);
+  font-weight: 700;
+}
+
+.rail-btn--new {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.rail-btn--new:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
 .scale-tag {
   background-color: var(--desk-wood);
   color: var(--manila-shade);
   border: 1px solid var(--ink);
   padding: 2px 4px;
+  font-size: 7px;
 }
 
-/* Banker's green desk mat */
+/* =========================================================================
+   Main Banker's Green Desk Mat (636px x 312px)
+   ========================================================================= */
 .desk-mat {
+  width: 636px;
+  height: 312px;
   background-color: var(--desk-green);
   background-image:
     linear-gradient(var(--desk-green-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--desk-green-line) 1px, transparent 1px);
   background-size: 16px 16px;
-  padding: 8px;
+  padding: 4px 5px;
   display: grid;
-  grid-template-columns: 168px 1fr 176px;
-  gap: 8px;
-  border-left: 4px solid var(--desk-wood);
-  border-right: 4px solid var(--desk-wood);
+  grid-template-columns: 452px 164px;
+  gap: 6px;
+  border-left: 2px solid var(--desk-wood);
+  border-right: 2px solid var(--desk-wood);
+  overflow: hidden;
 }
 
-/* Left zone: Manila mailer pile */
-.mailer-zone {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.zone-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: var(--desk-wood-dark);
-  color: var(--manila);
-  border: 1px solid var(--ink);
-  padding: 3px 6px;
-  font-size: 8px;
-  line-height: 1;
-}
-
-.mailer-stack {
-  position: relative;
-  padding-bottom: 6px;
-}
-
-.mailer-under {
-  position: absolute;
-  left: 4px;
-  right: -4px;
-  top: 4px;
-  bottom: 0;
-  background-color: var(--manila-shade);
-  border: 2px solid var(--ink);
-}
-
-.mailer-sheet {
-  position: relative;
-  background-color: var(--manila);
-  border: 2px solid var(--ink);
-  box-shadow: 2px 2px 0px var(--ink);
-  padding: 8px;
+.desk-left {
+  width: 452px;
+  height: 304px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow: hidden;
 }
 
-.stamp-oxblood {
-  align-self: flex-start;
-  border: 2px solid var(--oxblood);
-  color: var(--oxblood);
-  padding: 2px 4px;
-  font-size: 8px;
-  font-weight: 700;
+.desk-lower-row {
+  width: 452px;
+  height: 198px;
+  display: grid;
+  grid-template-columns: 204px 242px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.panel-head {
+  height: 16px;
+  flex-shrink: 0;
+  background-color: var(--desk-wood-dark);
+  color: var(--manila);
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px;
+  font-size: 7px;
   line-height: 1;
 }
 
-.mailer-title {
-  font-size: 8px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.3;
-}
-
-.mailer-specs {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 16px;
-  line-height: 1;
-  color: var(--ink);
-  border-top: 1px dashed var(--manila-dark);
-  border-bottom: 1px dashed var(--manila-dark);
-  padding: 4px 0;
+.panel-head-sub {
+  color: var(--brass-hi);
   font-variant-numeric: tabular-nums;
 }
 
-.mailer-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-
-/* Center zone: Active 96x60 card & 128x48 swipe terminal */
-.center-desk {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 0;
-}
-
-.card-bay {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Strict 96x60 multiple (192x120 = 2x pixel card or 96x60 native) */
-.credit-card-sprite {
-  width: 192px;
-  height: 120px;
-  background-color: var(--card-starter);
+/* =========================================================================
+   Trolley Conveyor Tray (452px x 100px; inner track exact 448px x 82px)
+   ========================================================================= */
+.trolley-shell {
+  width: 452px;
+  height: 100px;
+  flex-shrink: 0;
   border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0px var(--ink);
-  padding: 8px;
+  background-color: var(--desk-wood-dark);
+  box-shadow: 2px 2px 0px var(--ink);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.trolley-header {
+  height: 14px;
+  flex-shrink: 0;
+  background-color: var(--desk-wood);
+  border-bottom: 1px solid var(--ink);
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  color: var(--receipt);
+  font-size: 7px;
+  line-height: 1;
+  color: var(--manila);
+}
+
+.trolley-title {
+  font-weight: 700;
+}
+
+.trolley-avail {
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.trolley-track {
   position: relative;
+  overflow: hidden;
+  background-color: var(--desk-green-dark);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--desk-green-dark) 0px,
+    var(--desk-green-dark) 15px,
+    var(--desk-green) 15px,
+    var(--desk-green) 16px
+  );
+}
+
+.trolley-belt-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background-color: var(--desk-wood-dark);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--desk-wood-hi) 0px,
+    var(--desk-wood-hi) 4px,
+    var(--desk-wood-dark) 4px,
+    var(--desk-wood-dark) 16px
+  );
+  background-size: 16px 6px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.trolley-belt-rail--top {
+  top: 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.trolley-belt-rail--bottom {
+  bottom: 0;
+  height: 8px;
+  background-size: 16px 8px;
+  border-top: 2px solid var(--ink);
+}
+
+.trolley-item {
+  position: absolute;
+  top: 8px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  cursor: pointer;
+  z-index: 2;
+  overflow: hidden;
+  text-align: center;
+}
+
+.trolley-item:hover:not(:disabled) {
+  top: 6px;
+  background-color: var(--receipt);
+}
+
+.trolley-item:active:not(:disabled) {
+  top: 9px;
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.trolley-item--perk {
+  background-color: var(--receipt);
+}
+
+.trolley-item--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background-color: var(--manila-shade);
+}
+
+.trolley-item--common {
+  border-color: var(--ink);
+}
+
+.trolley-item--uncommon {
+  border-color: var(--bureau-good);
+}
+
+.trolley-item--rare {
+  border-color: var(--brass-dark);
+}
+
+.trolley-item--epic {
+  border-color: var(--oxblood);
+}
+
+.trolley-item--legendary {
+  border-color: var(--brass-hi);
+}
+
+.trolley-rarity-bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.rarity-common {
+  background-color: var(--manila-dark);
+}
+
+.rarity-uncommon {
+  background-color: var(--bureau-good);
+}
+
+.rarity-rare {
+  background-color: var(--brass);
+}
+
+.rarity-epic {
+  background-color: var(--oxblood);
+}
+
+.rarity-legendary {
+  background-color: var(--brass-hi);
+}
+
+.trolley-item-label {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 2px 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.trolley-item-cost {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--oxblood);
+  font-variant-numeric: tabular-nums;
+}
+
+.trolley-item-badge {
+  display: block;
+  width: 100%;
+  padding: 1px 2px 2px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  border-top: 1px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.trolley-item-badge--flip {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.trolley-item-badge--perk {
+  background-color: var(--ink);
+  color: var(--brass-hi);
+}
+
+/* =========================================================================
+   Flip Tray (204px x 198px)
+   ========================================================================= */
+.flip-tray {
+  width: 204px;
+  height: 198px;
+  border: 2px solid var(--ink);
+  background-color: var(--desk-wood);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.auto-flip-badge {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 1px 3px;
+  font-size: 6px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-grid {
+  flex: 1;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 3px;
+  background-color: var(--desk-green-dark);
+  overflow: hidden;
+}
+
+.flip-slot {
+  appearance: none;
+  border: 1px solid var(--ink);
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.flip-slot--empty {
+  background-color: var(--desk-green);
+  border-style: dashed;
+  border-color: var(--desk-green-line);
+  color: var(--desk-green-line);
+}
+
+.flip-slot-dot {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.flip-slot--filled {
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-top-width: 3px;
+  box-shadow: 1px 1px 0px var(--ink);
+  cursor: pointer;
+  justify-content: space-between;
+}
+
+.flip-slot--filled:hover:not(:disabled) {
+  background-color: var(--receipt);
+}
+
+.flip-slot--filled:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.flip-slot--common {
+  border-top-color: var(--manila-dark);
+}
+
+.flip-slot--uncommon {
+  border-top-color: var(--bureau-good);
+}
+
+.flip-slot--rare {
+  border-top-color: var(--brass);
+}
+
+.flip-slot--epic {
+  border-top-color: var(--oxblood);
+}
+
+.flip-slot--legendary {
+  border-top-color: var(--brass-hi);
+}
+
+.flip-slot-name {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.95;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.flip-slot-cash {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--bureau-good-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-footer {
+  height: 24px;
+  flex-shrink: 0;
+  padding: 2px 4px 3px;
+  background-color: var(--desk-wood-dark);
+  border-top: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+}
+
+.flip-all-btn {
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 7px;
+}
+
+/* =========================================================================
+   Pay Terminal (242px x 198px)
+   ========================================================================= */
+.pay-terminal {
+  width: 242px;
+  height: 198px;
+  border: 2px solid var(--ink);
+  background-color: var(--terminal-body);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  color: var(--ink);
+}
+
+.card-switcher {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.card-switcher-idx {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-nav-btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 7px;
+  line-height: 1;
+  padding: 1px 4px;
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 1px solid var(--ink);
   cursor: pointer;
 }
 
-.card-stripe-top {
+.mini-nav-btn:hover {
+  background-color: var(--brass-hi);
+}
+
+.terminal-card-bay {
+  padding: 5px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 8px;
-  line-height: 1;
+  gap: 6px;
+  background-color: var(--terminal-shade);
+  border-bottom: 2px solid var(--ink);
 }
 
-.card-chip {
-  width: 24px;
-  height: 16px;
-  background-color: var(--brass);
-  border: 2px solid var(--ink);
-  box-shadow: inset 4px 0 0 var(--brass-hi);
+.terminal-card-slot {
+  flex-shrink: 0;
+  width: 96px;
+  height: 60px;
 }
 
-.card-balance-readout {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 24px;
-  line-height: 1;
-  color: var(--receipt);
-  font-variant-numeric: tabular-nums;
-}
-
-.card-meta-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 8px;
-  line-height: 1;
-  color: var(--manila);
-  font-variant-numeric: tabular-nums;
-}
-
-.cycle-track {
-  width: 192px;
-  height: 8px;
-  background-color: var(--desk-green-dark);
-  border: 2px solid var(--ink);
-}
-
-.cycle-fill {
-  height: 100%;
-  width: 35%;
-  background-color: var(--brass);
-}
-
-/* Chunky countertop swipe terminal */
-.swipe-terminal {
-  width: 224px;
-  background-color: var(--terminal-body);
-  border: 2px solid var(--ink);
-  box-shadow: 2px 2px 0px var(--ink);
-  padding: 8px;
+.terminal-card-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 2px;
 }
 
-.swipe-slot {
-  height: 10px;
-  background-color: var(--ink);
-  border-bottom: 2px solid var(--terminal-shade);
-}
-
-.terminal-lcd {
+.terminal-stat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   background-color: var(--desk-green-dark);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink);
+  padding: 0 4px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
   color: var(--manila);
-  padding: 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-stat-k {
+  color: var(--manila-shade);
+  font-size: 12px;
+}
+
+.terminal-stat-v {
+  color: var(--receipt);
+}
+
+.terminal-stat-v--debt {
+  color: var(--brass-hi);
+}
+
+.terminal-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.terminal-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 6px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.px-bar-track {
+  height: 6px;
+  background-color: var(--desk-green-dark);
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.px-bar-fill {
+  height: 100%;
+}
+
+.px-bar-fill--good {
+  background-color: var(--bureau-good);
+}
+
+.px-bar-fill--brass {
+  background-color: var(--brass);
+}
+
+.px-bar-fill--danger {
+  background-color: var(--oxblood-hi);
+}
+
+.terminal-pay-box {
+  flex: 1;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  background-color: var(--terminal-body);
+}
+
+.terminal-pay-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 7px;
+  line-height: 1;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.terminal-pay-cb {
+  background-color: var(--desk-green-dark);
+  color: var(--brass-hi);
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  font-size: 6px;
+}
+
+.terminal-pay-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.pay-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 3px;
+}
+
+.pay-btn-label {
+  font-size: 7px;
+  line-height: 1;
+}
+
+.pay-btn-amt {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-custom-form {
+  display: grid;
+  grid-template-columns: 1fr 56px;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.px-input {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  background-color: var(--receipt);
+  color: var(--ink);
   font-family: 'VT323', 'Courier New', monospace;
   font-size: 16px;
   line-height: 1;
-  display: flex;
-  justify-content: space-between;
   font-variant-numeric: tabular-nums;
+  outline: none;
 }
 
-.terminal-keys {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.px-input:focus {
+  background-color: var(--manila);
 }
 
-/* Right zone: Thermal receipt & Credit Bureau meter */
-.receipt-zone {
+.px-input:disabled {
+  opacity: 0.55;
+  background-color: var(--receipt-shade);
+}
+
+.custom-pay-btn {
+  height: 24px;
+  padding: 0 4px;
+  font-size: 7px;
+}
+
+/* =========================================================================
+   Isolated CardSprite (96x60 standard & 64x40 compact)
+   ========================================================================= */
+.card-sprite-frame {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  background-color: var(--desk-wood-dark);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.card-sprite-frame--clickable {
+  cursor: pointer;
+}
+
+.card-sprite-frame--clickable:hover {
+  outline: 1px solid var(--brass-hi);
+}
+
+.card-sprite-frame--active {
+  outline: 1px solid var(--brass-hi);
+}
+
+.card-sprite-frame--locked {
+  filter: saturate(0.35) brightness(0.8);
+}
+
+.card-sprite-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.card-sprite-face {
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: space-between;
+  padding: 0;
+  overflow: hidden;
+}
+
+.card-sprite-top-band {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.card-sprite-tier-dot {
+  width: 4px;
+  height: 4px;
+  border: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.card-sprite-short {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.85;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.card-sprite-face--compact .card-sprite-top-band {
+  padding: 1px 2px;
+}
+
+.card-sprite-face--compact .card-sprite-short {
+  font-size: 10px;
+}
+
+.card-sprite-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.card-sprite-chip {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--ink);
+  box-shadow: inset 3px 0 0 rgba(236, 228, 210, 0.35);
+}
+
+.card-sprite-face--compact .card-sprite-chip {
+  width: 10px;
+  height: 7px;
+}
+
+.card-sprite-tier-tag {
+  font-size: 6px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.card-sprite-bottom {
+  padding: 0 3px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-sprite-face--compact .card-sprite-bottom {
+  padding: 0 2px 2px;
+  gap: 1px;
+}
+
+.card-sprite-nums {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.card-sprite-face--compact .card-sprite-nums {
+  font-size: 9px;
+}
+
+.card-sprite-util-track {
+  height: 4px;
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.card-sprite-face--compact .card-sprite-util-track {
+  height: 3px;
+}
+
+.card-sprite-util-fill {
+  height: 100%;
+}
+
+.card-sprite-lock-tag {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  background-color: var(--ink);
+  color: var(--manila);
+  font-size: 6px;
+  line-height: 1;
+  padding: 1px 2px;
+}
+
+/* =========================================================================
+   Right Column: Thermal Receipt & Credit Bureau Meter (164px x 304px)
+   ========================================================================= */
+.receipt-zone {
+  width: 164px;
+  height: 304px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .thermal-receipt {
+  flex: 1;
+  min-height: 0;
   background-color: var(--receipt);
   border: 2px solid var(--ink);
   box-shadow: 2px 2px 0px var(--ink);
-  padding: 8px;
+  padding: 5px 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  position: relative;
+  gap: 3px;
+  overflow: hidden;
 }
 
 .receipt-head {
-  font-size: 8px;
+  font-size: 7px;
   font-weight: 700;
   text-align: center;
   border-bottom: 1px dashed var(--ink);
-  padding-bottom: 4px;
+  padding-bottom: 3px;
+  line-height: 1;
 }
 
 .receipt-row {
@@ -360,25 +1003,24 @@ body,
   justify-content: space-between;
   align-items: baseline;
   font-family: 'VT323', 'Courier New', monospace;
-  font-size: 16px;
-  line-height: 1.05;
+  font-size: 15px;
+  line-height: 0.95;
   font-variant-numeric: tabular-nums;
 }
 
-.receipt-row.debt-total {
+.receipt-row--debt {
   font-size: 20px;
   font-weight: 700;
-  border-top: 1px dashed var(--ink);
-  border-bottom: 1px dashed var(--ink);
-  padding: 3px 0;
   color: var(--oxblood);
+  border-bottom: 1px dashed var(--ink);
+  padding-bottom: 2px;
 }
 
 .receipt-progress-track {
-  height: 8px;
+  height: 7px;
   background-color: var(--receipt-shade);
   border: 1px solid var(--ink);
-  margin-top: 2px;
+  overflow: hidden;
 }
 
 .receipt-progress-fill {
@@ -386,47 +1028,173 @@ body,
   background-color: var(--oxblood);
 }
 
+.receipt-row--util {
+  margin-top: 2px;
+}
+
+.receipt-zone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.util-stamp {
+  font-size: 6px;
+  line-height: 1;
+  padding: 2px 3px;
+  border: 1px solid var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.util-stamp--stagnant {
+  background-color: var(--manila-shade);
+  color: var(--ink);
+}
+
+.util-stamp--sweet {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.util-stamp--healthy {
+  background-color: var(--brass);
+  color: var(--ink);
+}
+
+.util-stamp--high {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.util-stamp--critical {
+  background-color: var(--oxblood-hi);
+  color: var(--receipt);
+}
+
+.receipt-lim-tag {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.receipt-row--power {
+  border-top: 1px dashed var(--manila-dark);
+  padding-top: 2px;
+}
+
+.receipt-log {
+  margin-top: auto;
+  border-top: 1px dashed var(--ink);
+  padding-top: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.receipt-log-line {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.95;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.receipt-log-line--positive {
+  color: var(--bureau-good-dark);
+}
+
+.receipt-log-line--warning {
+  color: var(--brass-dark);
+}
+
+.receipt-log-line--danger {
+  color: var(--oxblood);
+}
+
 /* Credit Bureau Meter */
 .bureau-box {
+  height: 108px;
+  flex-shrink: 0;
   background-color: var(--manila);
   border: 2px solid var(--ink);
   box-shadow: 2px 2px 0px var(--ink);
-  padding: 8px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .bureau-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 8px;
+  font-size: 7px;
   line-height: 1;
+  font-weight: 700;
 }
 
 .bureau-stamp {
-  background-color: var(--bureau-good);
-  color: var(--receipt);
   border: 1px solid var(--ink);
   padding: 2px 4px;
-  font-size: 8px;
+  font-size: 7px;
   line-height: 1;
 }
 
-.bureau-score {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 28px;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
+.bureau-stamp--poor {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.bureau-stamp--fair {
+  background-color: var(--brass);
+  color: var(--ink);
+}
+
+.bureau-stamp--good {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.bureau-score-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-.bureau-floor {
-  font-size: 14px;
+.bureau-score-num {
+  font-size: 32px;
+  line-height: 0.85;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.bureau-rate {
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.bureau-rate--up {
+  color: var(--bureau-good-dark);
+}
+
+.bureau-rate--down {
   color: var(--oxblood);
+}
+
+.bureau-rate--flat {
+  color: var(--manila-dark);
 }
 
 .bureau-bar {
@@ -438,6 +1206,17 @@ body,
 
 .bureau-fill {
   height: 100%;
+}
+
+.bureau-fill--poor {
+  background-color: var(--oxblood-hi);
+}
+
+.bureau-fill--fair {
+  background-color: var(--brass);
+}
+
+.bureau-fill--good {
   background-color: var(--bureau-good);
 }
 
@@ -449,13 +1228,341 @@ body,
   background-color: var(--brass-hi);
 }
 
-/* Tactile pixel buttons */
+.bureau-scale-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.bureau-670--ok {
+  color: var(--bureau-good-dark);
+  font-weight: 700;
+}
+
+.bureau-670--need {
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+/* =========================================================================
+   Manila Folder Drawers (CARDS / UPGRADES / PERKS — 452px x 304px)
+   ========================================================================= */
+.drawer-motion-wrap {
+  width: 452px;
+  height: 304px;
+}
+
+.drawer-sheet {
+  width: 452px;
+  height: 304px;
+  background-color: var(--manila);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawer-header {
+  height: 20px;
+  flex-shrink: 0;
+  background-color: var(--desk-wood-dark);
+  color: var(--manila);
+  border-bottom: 2px solid var(--ink);
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 7px;
+  line-height: 1;
+}
+
+.drawer-title {
+  font-weight: 700;
+}
+
+.drawer-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawer-meta {
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* CARDS Drawer (2 cols x 4 rows = 8 cards) */
+.cards-drawer-grid {
+  flex: 1;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 4px 6px;
+  overflow: hidden;
+}
+
+.card-wallet-row {
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  padding: 4px 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.card-wallet-row--active {
+  background-color: var(--manila);
+  box-shadow: inset 2px 0 0 var(--bureau-good);
+}
+
+.card-wallet-row--unlockable {
+  background-color: var(--receipt);
+  border-color: var(--bureau-good);
+}
+
+.card-wallet-row--locked {
+  background-color: var(--manila-shade);
+}
+
+.card-wallet-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: 2px;
+}
+
+.card-wallet-name {
+  font-size: 7px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-wallet-specs {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-wallet-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.wallet-stamp {
+  display: inline-block;
+  font-size: 6px;
+  line-height: 1;
+  padding: 2px 4px;
+  border: 1px solid var(--ink);
+  font-weight: 700;
+}
+
+.wallet-stamp--active {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.wallet-stamp--locked {
+  background-color: var(--desk-wood-dark);
+  color: var(--manila-shade);
+}
+
+/* UPGRADES Drawer (2 cols x 5 rows = 10 upgrades) */
+.upgrades-drawer-grid {
+  flex: 1;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 4px 6px;
+  overflow: hidden;
+}
+
+.upgrade-row {
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  padding: 3px 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.upgrade-row--maxed {
+  background-color: var(--manila-shade);
+}
+
+.upgrade-row--locked {
+  background-color: var(--manila-shade);
+  opacity: 0.8;
+}
+
+.upgrade-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.upgrade-name {
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upgrade-lvl {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  color: var(--desk-wood);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.upgrade-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.upgrade-effect {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  color: var(--bureau-good-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* PERKS Drawer */
+.perks-stats-grid {
+  padding: 5px 5px 4px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  border-bottom: 2px solid var(--ink);
+  background-color: var(--manila-shade);
+  flex-shrink: 0;
+}
+
+.perk-stat-cell {
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.perk-stat-k {
+  font-size: 6px;
+  line-height: 1;
+  color: var(--desk-wood);
+}
+
+.perk-stat-v {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.perks-list-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 5px;
+  overflow-y: auto;
+  background-color: var(--manila);
+}
+
+.perks-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 16px;
+  color: var(--desk-wood);
+  border: 1px dashed var(--manila-dark);
+}
+
+.perks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.perk-row {
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 3px 6px;
+  display: grid;
+  grid-template-columns: 1fr 34px 96px;
+  align-items: center;
+  gap: 6px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.perk-row-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perk-row-count {
+  text-align: center;
+  background-color: var(--manila);
+  border: 1px solid var(--ink);
+  font-size: 13px;
+}
+
+.perk-row-val {
+  text-align: right;
+  color: var(--bureau-good-dark);
+  font-weight: 700;
+}
+
+/* =========================================================================
+   Tactile Pixel Buttons
+   ========================================================================= */
 .px-btn {
   appearance: none;
   font-family: 'Silkscreen', 'Courier New', monospace;
   font-size: 8px;
   line-height: 1;
-  padding: 6px 6px;
+  padding: 5px 6px;
   border: 2px solid var(--ink);
   box-shadow: 2px 2px 0px var(--ink);
   background-color: var(--manila);
@@ -463,8 +1570,30 @@ body,
   cursor: pointer;
 }
 
-.px-btn:active {
+.px-btn:hover:not(:disabled) {
+  background-color: var(--receipt);
+}
+
+.px-btn:active:not(:disabled) {
   transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.px-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.px-btn-xs {
+  font-size: 6px;
+  padding: 3px 5px;
+  border-width: 1px;
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+.px-btn-xs:active:not(:disabled) {
+  transform: translate(1px, 1px);
   box-shadow: 0px 0px 0px var(--ink);
 }
 
@@ -474,32 +1603,50 @@ body,
   font-weight: 700;
 }
 
+.px-btn-primary:hover:not(:disabled) {
+  background-color: var(--brass-hi);
+}
+
 .px-btn-danger {
   background-color: var(--oxblood);
   color: var(--receipt);
 }
 
+.px-btn-danger:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
 .px-btn-good {
   background-color: var(--bureau-good);
   color: var(--receipt);
+  font-weight: 700;
 }
 
-/* Bottom edge manila folder tabs */
+.px-btn-good:hover:not(:disabled) {
+  background-color: var(--bureau-good-dark);
+}
+
+/* =========================================================================
+   Bottom Edge Manila Folder Tabs (22px)
+   ========================================================================= */
 .folder-bar {
   background-color: var(--desk-wood-dark);
   border-top: 2px solid var(--ink);
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  padding: 0 8px;
+  padding: 0 6px;
 }
 
 .folder-tab {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: 'Silkscreen', 'Courier New', monospace;
-  font-size: 8px;
+  font-size: 7px;
   line-height: 1;
-  padding: 5px 10px 4px;
+  padding: 4px 8px 3px;
   background-color: var(--manila-shade);
   color: var(--ink);
   border: 2px solid var(--ink);
@@ -507,15 +1654,118 @@ body,
   cursor: pointer;
 }
 
+.folder-tab:hover {
+  background-color: var(--manila);
+}
+
 .folder-tab.active {
   background-color: var(--manila);
-  padding-top: 7px;
+  padding-top: 6px;
   font-weight: 700;
+}
+
+.folder-tab--alert {
+  background-color: var(--brass-hi);
+}
+
+.folder-tab-badge {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 1px 3px;
+  font-size: 6px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .folder-status {
   margin-left: auto;
   align-self: center;
-  font-size: 8px;
+  font-size: 7px;
   color: var(--manila-shade);
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   Diegetic Win Stamp Overlay ($1T Debt + Good+ 670 CS)
+   ========================================================================= */
+.win-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(26, 22, 24, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.win-dossier {
+  width: 344px;
+  background-color: var(--manila);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0px var(--ink);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.win-stamp-seal {
+  border: 2px solid var(--bureau-good);
+  background-color: var(--receipt);
+  color: var(--bureau-good-dark);
+  padding: 3px 8px;
+  font-size: 8px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.win-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+}
+
+.win-stats-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  padding: 6px;
+}
+
+.win-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 6px;
+  color: var(--desk-wood);
+  font-variant-numeric: tabular-nums;
+}
+
+.win-stat span:last-child {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.win-stat .win-stat-debt {
+  color: var(--oxblood);
+}
+
+.win-stat .win-stat-score {
+  color: var(--bureau-good-dark);
+}
+
+.win-actions {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
 }

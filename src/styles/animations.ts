@@ -100,3 +100,21 @@ export const shakeVariants: Variants = {
     transition: { duration: 0.22, ease: 'linear' },
   },
 };
+
+export const drawerVariants: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: pixelSnapTransition,
+  },
+};
+
+export const winStampVariants: Variants = {
+  hidden: { opacity: 0, y: -12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: stampHitTransition,
+  },
+};
