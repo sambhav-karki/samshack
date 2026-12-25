@@ -13,10 +13,11 @@ Visual Direction: Tactile pixel-art desktop/countertop game (*Papers, Please*, *
 public/assets/
 ├── MANIFEST.md
 ├── cards/        # Credit cards (96x60 primary PNGs; auto-scaled to 64x40 compact wallet)
+├── items/        # Trolley & flip-tray item sprites (16x16 crisp pixel icons via ItemIcon.tsx)
 ├── mailers/      # Manila envelopes & promo mailers (64x48)
 ├── machines/     # Countertop debt contraptions (32x32 or 48x48)
 ├── ui/           # 9-slice pixel frames, receipt edge, swipe slot (multiples of 8/16)
-├── icons/        # Trolley item icons, stamps, coins, bureau pips (16x16 or 32x32)
+├── icons/        # Stamps, coins, bureau pips (16x16 or 32x32)
 └── sfx/          # Optional crisp retro audio (swipe, flip, stamp, cash register)
 ```
 
@@ -121,6 +122,61 @@ When `<CardSprite />` displays a custom PNG, keep important artwork centered/bal
 | `icon-stamp-approved` | Icons | `public/assets/icons/stamp-approved.png` | `32x32` | `placeholder` | Oxblood / green ink win & approval stamp |
 | `icon-coin-brass` | Icons | `public/assets/icons/coin-brass.png` | `16x16` | `placeholder` | Cashback / cash pixel coin |
 | `icon-bureau-alert` | Icons | `public/assets/icons/bureau-alert.png` | `16x16` | `placeholder` | Credit bureau warning sticker |
+
+---
+
+## Items (16x16)
+
+All 46 trolley and flip-tray items render through `src/components/ItemIcon.tsx` (`size?: 16 | 24`, `image-rendering: pixelated`). Dropping a `16×16` pixel PNG at `public/assets/items/<item-id>.png` automatically replaces the inline `16×16` crisp-edge SVG fallback.
+
+| Item ID | Path | Dimensions (px) | Status | Pixel-Art Description |
+| --- | --- | --- | --- | --- |
+| `instant-ramen-pack` | `public/assets/items/instant-ramen-pack.png` | `16x16` | `placeholder` | Oxblood ramen bowl with gold noodle mound, wooden chopsticks, and receipt-cream steam wisps |
+| `gas-station-lighter` | `public/assets/items/gas-station-lighter.png` | `16x16` | `placeholder` | Oxblood plastic disposable lighter with chrome guard, brass wheel, and gold/red flame |
+| `thrift-store-tshirt` | `public/assets/items/thrift-store-tshirt.png` | `16x16` | `placeholder` | Faded plum graphic t-shirt with brass chest emblem and tan hem creases |
+| `used-phone-charger` | `public/assets/items/used-phone-charger.png` | `16x16` | `placeholder` | Cream wall plug block with steel prongs and looped taupe charging cable |
+| `cracked-headphones` | `public/assets/items/cracked-headphones.png` | `16x16` | `placeholder` | Taupe headband over oxblood earcups with a jagged crack and dangling cord |
+| `discount-sneakers` | `public/assets/items/discount-sneakers.png` | `16x16` | `placeholder` | Oxblood high-top sneaker with cream side stripe, laces, and thick flat sole |
+| `misprinted-vinyl-lp` | `public/assets/items/misprinted-vinyl-lp.png` | `16x16` | `placeholder` | Dark grooved 12-inch vinyl record with off-center gold and oxblood center label |
+| `four-leaf-receipt` | `public/assets/items/four-leaf-receipt.png` | `16x16` | `placeholder` | Jagged-edge cream thermal receipt stamped with a bright bureau-green four-leaf clover |
+| `fico-study-pamphlet` | `public/assets/items/fico-study-pamphlet.png` | `16x16` | `placeholder` | Open two-panel manila zine with brass/green utilization chart and ink text lines |
+| `receipt-rebate-app` | `public/assets/items/receipt-rebate-app.png` | `16x16` | `placeholder` | Chunky taupe smartphone displaying a dark banker-green screen with bright gold `$` icon |
+| `yard-sale-megaphone` | `public/assets/items/yard-sale-megaphone.png` | `16x16` | `placeholder` | Oxblood and cream bullhorn cone with taupe grip and dark wood handle |
+| `credit-line-begging-letter` | `public/assets/items/credit-line-begging-letter.png` | `16x16` | `placeholder` | Sealed manila/cream envelope stamped with a tiny oxblood wax seal at center |
+| `refurbished-microwave` | `public/assets/items/refurbished-microwave.png` | `16x16` | `placeholder` | Cream countertop microwave with dark green viewing window, glowing gold interior, and steel dial |
+| `knockoff-designer-bag` | `public/assets/items/knockoff-designer-bag.png` | `16x16` | `placeholder` | Dark wood-brown leather tote with top straps, brass studs, and gold monogram clasp |
+| `used-office-chair` | `public/assets/items/used-office-chair.png` | `16x16` | `placeholder` | Taupe padded swivel chair on a black hydraulic post and three-prong caster base |
+| `garage-label-maker` | `public/assets/items/garage-label-maker.png` | `16x16` | `placeholder` | Brass handheld embosser with dark green readout screen, steel keys, and cream tape poking out top |
+| `vintage-game-cartridge` | `public/assets/items/vintage-game-cartridge.png` | `16x16` | `placeholder` | Steel-gray retro game cart with oxblood/gold/plum art sticker and exposed brass pins |
+| `pocket-flip-clicker` | `public/assets/items/pocket-flip-clicker.png` | `16x16` | `placeholder` | Brass mechanical desk tally clicker with oversized gold plunger and green counter window |
+| `mystery-storage-locker` | `public/assets/items/mystery-storage-locker.png` | `16x16` | `placeholder` | Corrugated steel roll-up garage door beneath an oxblood header with a bright gold padlock |
+| `wholesale-pallet-pass` | `public/assets/items/wholesale-pallet-pass.png` | `16x16` | `placeholder` | Brass back-dock ID badge floating above a slatted dark wood shipping pallet |
+| `beater-sedan` | `public/assets/items/beater-sedan.png` | `16x16` | `placeholder` | Side-profile faded dark-green compact sedan with steel windows, gold headlight, and oxblood taillight |
+| `branch-manager-donuts` | `public/assets/items/branch-manager-donuts.png` | `16x16` | `placeholder` | Frosted plum ring donut with cream and gold sprinkles over tan pastry dough |
+| `scalped-gpu-rig` | `public/assets/items/scalped-gpu-rig.png` | `16x16` | `placeholder` | Dual-fan taupe/steel graphics card shroud with brass PCIe connector teeth along the bottom |
+| `salvage-food-truck` | `public/assets/items/salvage-food-truck.png` | `16x16` | `placeholder` | Cream and brass catering truck with oxblood striped awning, serving window, and steel cab |
+| `credit-bureau-rabbit-foot` | `public/assets/items/credit-bureau-rabbit-foot.png` | `16x16` | `placeholder` | Gold brass keyring cap holding a fluffy cream-and-manila lucky rabbit foot charm |
+| `bootleg-watch-crate` | `public/assets/items/bootleg-watch-crate.png` | `16x16` | `placeholder` | Oversized gold-bezel wristwatch with cream clock face, ink hands, and dark brown leather straps |
+| `drop-ship-macro-dongle` | `public/assets/items/drop-ship-macro-dongle.png` | `16x16` | `placeholder` | Steel USB plug atop a plum thumb drive featuring a gold lightning bolt and oxblood LED |
+| `vending-machine-route` | `public/assets/items/vending-machine-route.png` | `16x16` | `placeholder` | Tall oxblood snack vending machine with stocked multi-color shelves and bottom pickup chute |
+| `strip-mall-laundromat` | `public/assets/items/strip-mall-laundromat.png` | `16x16` | `placeholder` | Cream front-loading commercial washer with brass coin dial and steel/dark-green circular drum |
+| `ghostwritten-hustle-book` | `public/assets/items/ghostwritten-hustle-book.png` | `16x16` | `placeholder` | Hardcover brass business book with oxblood spine, gold title plate, and cream page edges |
+| `questionable-modern-art` | `public/assets/items/questionable-modern-art.png` | `16x16` | `placeholder` | Ornate brass gallery frame housing a cream canvas with a single nested manila/tan square |
+| `corporate-kickback-ledger` | `public/assets/items/corporate-kickback-ledger.png` | `16x16` | `placeholder` | Dark banker-green accounting binder embossed with a gold `$` emblem and brass spine clasp |
+| `auditor-golf-membership` | `public/assets/items/auditor-golf-membership.png` | `16x16` | `placeholder` | Bureau-green putting green mound with a cream golf ball sitting beside a tall oxblood flagstick |
+| `delaware-shell-bundle` | `public/assets/items/delaware-shell-bundle.png` | `16x16` | `placeholder` | Tabbed manila corporate dossier folder stamped with a gold shell emblem on the cover |
+| `repossessed-yacht-fleet` | `public/assets/items/repossessed-yacht-fleet.png` | `16x16` | `placeholder` | Cream luxury yacht with swept mast, steel cabin windows, oxblood hull stripe, and dark green waves |
+| `gulfstream-timeshare` | `public/assets/items/gulfstream-timeshare.png` | `16x16` | `placeholder` | Top-down cream private business jet with swept wings, steel cockpit glass, and oxblood tailfins |
+| `offshore-collateral-memo` | `public/assets/items/offshore-collateral-memo.png` | `16x16` | `placeholder` | Cream embossed legal memo with brass letterhead bar, redacted ink lines, and oxblood seal |
+| `dead-mall-real-estate` | `public/assets/items/dead-mall-real-estate.png` | `16x16` | `placeholder` | Wide manila shopping mall facade with oxblood rooftop sign, steel skylights, and dark entrance doors |
+| `regional-telecom-grid` | `public/assets/items/regional-telecom-grid.png` | `16x16` | `placeholder` | Lattice steel radio transmission tower topped with a bright gold signal beacon and wave arcs |
+| `synthetic-cdo-bundle` | `public/assets/items/synthetic-cdo-bundle.png` | `16x16` | `placeholder` | Stacked financial tranche blocks transitioning from gold top tier through brass and oxblood to taupe |
+| `hft-flip-colocation` | `public/assets/items/hft-flip-colocation.png` | `16x16` | `placeholder` | Tall taupe server cabinet blinking with green, gold, and oxblood activity LEDs above steel vents |
+| `leveraged-airline-buyout` | `public/assets/items/leveraged-airline-buyout.png` | `16x16` | `placeholder` | Side-profile cream commercial jetliner with oxblood tailfin, steel cabin windows, and gold wing pod |
+| `privatized-highway-grid` | `public/assets/items/privatized-highway-grid.png` | `16x16` | `placeholder` | Perspective taupe toll highway stretching toward the horizon with dashed bright gold lane markers |
+| `orbital-satellite-fleet` | `public/assets/items/orbital-satellite-fleet.png` | `16x16` | `placeholder` | Gold/steel orbital satellite core flanked by dark green solar array wings and bottom dish antenna |
+| `too-big-to-fail-charter` | `public/assets/items/too-big-to-fail-charter.png` | `16x16` | `placeholder` | Manila and cream official charter scroll bordered in gold with a prominent oxblood wax seal and ribbon |
+| `sovereign-debt-tranche` | `public/assets/items/sovereign-debt-tranche.png` | `16x16` | `placeholder` | Rolled gold-capped treasury bond scroll with embossed emblem and hanging oxblood ribbon |
 
 ## Status Definitions
 

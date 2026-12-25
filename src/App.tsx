@@ -18,6 +18,7 @@ import {
   sellFlipItem,
   setActiveCard,
   tickGame,
+  toggleCardAutopay,
   unlockCard,
 } from './engine/simulation';
 import type { GameState, PayCardMode } from './engine/types';
@@ -49,6 +50,11 @@ function formatRunClock(totalSeconds: number): string {
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatInflation(mult: number): string {
+  const rounded = Number(mult.toFixed(2));
+  return Number.isInteger(rounded) ? `${rounded.toFixed(1)}x` : `${rounded}x`;
 }
 
 function loadInitialRun(): GameState {
@@ -182,6 +188,13 @@ export function App() {
     [applyAndSave],
   );
 
+  const handleToggleAutopay = useCallback(
+    (cardId: string) => {
+      applyAndSave((prev) => toggleCardAutopay(prev, cardId));
+    },
+    [applyAndSave],
+  );
+
   const handleNewRun = useCallback(() => {
     clearSave();
     const freshSeed = Math.floor(Date.now() % 2_147_483_647) || 1337;
@@ -246,33 +259,45 @@ export function App() {
             </span>
           </div>
 
-          <div
-            className="cycle-meter"
-            title={`Billing Cycle ${stats.billingCycleNumber}: ${cycleRemainingSeconds}s until Credit Bureau statement close`}
-            aria-label={`Billing Cycle ${stats.billingCycleNumber}, ${cycleRemainingSeconds} seconds remaining`}
-          >
-            <span className="cycle-meter-label">
-              CYCLE {stats.billingCycleNumber}
-            </span>
-            <span className="cycle-pip-track" aria-hidden="true">
-              {Array.from({ length: BILLING_CYCLE_PIP_COUNT }, (_, idx) => (
-                <span
-                  key={idx}
-                  className={`cycle-pip ${
-                    idx < filledCyclePips
-                      ? `cycle-pip--filled cycle-pip--${stats.utilizationZone}`
-                      : 'cycle-pip--empty'
-                  }`}
-                />
-              ))}
-            </span>
-            <span
-              className={`cycle-meter-sec${
-                cycleRemainingSeconds <= 5 ? ' cycle-meter-sec--soon' : ''
-              }`}
+          <div className="rail-center">
+            <div
+              className="cycle-meter"
+              title={`Billing Cycle ${stats.billingCycleNumber}: ${cycleRemainingSeconds}s until Credit Bureau statement close`}
+              aria-label={`Billing Cycle ${stats.billingCycleNumber}, ${cycleRemainingSeconds} seconds remaining`}
             >
-              {cycleRemainingSeconds}s
-            </span>
+              <span className="cycle-meter-label">
+                CYCLE {stats.billingCycleNumber}
+              </span>
+              <span className="cycle-pip-track" aria-hidden="true">
+                {Array.from({ length: BILLING_CYCLE_PIP_COUNT }, (_, idx) => (
+                  <span
+                    key={idx}
+                    className={`cycle-pip ${
+                      idx < filledCyclePips
+                        ? `cycle-pip--filled cycle-pip--${stats.utilizationZone}`
+                        : 'cycle-pip--empty'
+                    }`}
+                  />
+                ))}
+              </span>
+              <span
+                className={`cycle-meter-sec${
+                  cycleRemainingSeconds <= 5 ? ' cycle-meter-sec--soon' : ''
+                }`}
+              >
+                {cycleRemainingSeconds}s
+              </span>
+            </div>
+
+            {stats.inflationMultiplier > 1 && (
+              <span
+                className="inflation-badge"
+                title={`5-Cycle Inflation active: trolley item prices scaled by ${formatInflation(stats.inflationMultiplier)}`}
+                aria-label={`Inflation ${formatInflation(stats.inflationMultiplier)}`}
+              >
+                INFL {formatInflation(stats.inflationMultiplier)}
+              </span>
+            )}
           </div>
 
           <div className="rail-right">
@@ -324,6 +349,7 @@ export function App() {
                     activeCard={activeCard}
                     onPay={handlePayCard}
                     onSelectCard={handleSelectCard}
+                    onToggleAutopay={handleToggleAutopay}
                   />
                 </div>
               </>
@@ -342,6 +368,7 @@ export function App() {
                   stats={stats}
                   onSelectCard={handleSelectCard}
                   onUnlockCard={handleUnlockCard}
+                  onToggleAutopay={handleToggleAutopay}
                   onBuyUpgrade={handleBuyUpgrade}
                   onCloseDrawer={() => setActiveTab('DESK')}
                 />
@@ -447,6 +474,63 @@ export function App() {
                   onClick={handleNewRun}
                 >
                   START NEW RUN
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* Diegetic BANKRUPT Game Over Modal */}
+        {state.status === 'lost' && (
+          <div
+            className="win-overlay bankrupt-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bankrupt Game Over"
+          >
+            <motion.div
+              className="win-dossier bankrupt-dossier"
+              variants={winStampVariants}
+              initial="hidden"
+              animate="visible"
+              transformTemplate={pixelTransformTemplate}
+            >
+              <div className="bankrupt-stamp-seal">BANKRUPT</div>
+              <div className="win-title">ACCOUNT LIQUIDATED</div>
+              <div className="bankrupt-reason">
+                {state.bankruptReason ??
+                  'Defaulted with $0 cash and no available credit.'}
+              </div>
+              <div className="win-stats-grid">
+                <div className="win-stat">
+                  <span>CYCLES</span>
+                  <span>{stats.billingCycleNumber}</span>
+                </div>
+                <div className="win-stat">
+                  <span>PEAK DEBT</span>
+                  <span className="win-stat-debt">
+                    {formatCurrency(stats.peakDebt)}
+                  </span>
+                </div>
+                <div className="win-stat">
+                  <span>FINAL CS</span>
+                  <span className="win-stat-debt">
+                    {formatCreditScore(stats.creditScore)} (
+                    {stats.creditTier.toUpperCase()})
+                  </span>
+                </div>
+                <div className="win-stat">
+                  <span>ITEMS FLIPPED</span>
+                  <span>{state.totalItemsFlipped}</span>
+                </div>
+              </div>
+              <div className="win-actions">
+                <button
+                  type="button"
+                  className="px-btn px-btn-danger"
+                  onClick={handleNewRun}
+                >
+                  NEW RUN
                 </button>
               </div>
             </motion.div>

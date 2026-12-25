@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { formatPercent } from '../engine/format';
+import { formatCurrency, formatPercent } from '../engine/format';
 import type { StatementSummary } from '../engine/types';
 import {
   pixelTransformTemplate,
@@ -8,6 +8,27 @@ import {
 
 export interface StatementStampProps {
   summary: StatementSummary;
+}
+
+function formatCompactMoney(amount: number): string {
+  if (amount <= 0) {
+    return '$0';
+  }
+  if (amount < 1000 && Number.isInteger(amount)) {
+    return `$${amount}`;
+  }
+  if (amount < 1000) {
+    return formatCurrency(amount, { decimals: 0 });
+  }
+  const scaled =
+    amount >= 1e12
+      ? amount / 1e12
+      : amount >= 1e9
+        ? amount / 1e9
+        : amount >= 1e6
+          ? amount / 1e6
+          : amount / 1e3;
+  return formatCurrency(amount, { decimals: scaled >= 100 ? 0 : 1 });
 }
 
 function formatOutcomeBadge(delta: number): {
@@ -34,6 +55,9 @@ function formatOutcomeBadge(delta: number): {
 
 export function StatementStamp({ summary }: StatementStampProps) {
   const outcome = formatOutcomeBadge(summary.finalDelta);
+  const showFees = summary.cycleFeesCharged > 0;
+  const showAutopay = summary.autopayPaid > 0;
+  const hasMissed = summary.missedPayments > 0;
 
   return (
     <motion.div
@@ -66,6 +90,30 @@ export function StatementStamp({ summary }: StatementStampProps) {
             SCALE {summary.balanceScale.toFixed(2)}x
           </span>
         </div>
+
+        {(showFees || showAutopay) && (
+          <div className="stmt-settlement-row">
+            {showFees && (
+              <span className="stmt-settle-chip">
+                FEE {formatCompactMoney(summary.cycleFeesCharged)}
+              </span>
+            )}
+            {showAutopay && (
+              <span className="stmt-settle-chip stmt-settle-chip--auto">
+                AUTO {formatCompactMoney(summary.autopayPaid)}
+              </span>
+            )}
+          </div>
+        )}
+
+        {hasMissed && (
+          <div className="stmt-missed-bar">
+            MISSED -{summary.missedPaymentPenalty}!
+            {summary.lateFeesCharged > 0
+              ? ` +${formatCompactMoney(summary.lateFeesCharged)}`
+              : ''}
+          </div>
+        )}
 
         <div
           className={`stmt-luck-bar ${

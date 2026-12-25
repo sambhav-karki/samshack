@@ -8,6 +8,7 @@ import {
   type PerkEffect,
   type TrolleyItemInstance,
 } from '../engine/types';
+import { ItemIcon } from './ItemIcon';
 
 export interface TrolleyTrayProps {
   state: GameState;
@@ -20,7 +21,18 @@ function formatTilePrice(amount: number): string {
   if (amount < 1000 && Number.isInteger(amount)) {
     return `$${amount}`;
   }
-  return formatCurrency(amount, { decimals: amount >= 1000 ? 1 : 0 });
+  if (amount < 1000) {
+    return formatCurrency(amount, { decimals: 0 });
+  }
+  const scaled =
+    amount >= 1e12
+      ? amount / 1e12
+      : amount >= 1e9
+        ? amount / 1e9
+        : amount >= 1e6
+          ? amount / 1e6
+          : amount / 1e3;
+  return formatCurrency(amount, { decimals: scaled >= 100 ? 0 : 1 });
 }
 
 function formatCompactPerk(perk: PerkEffect): string {
@@ -40,7 +52,7 @@ function formatCompactPerk(perk: PerkEffect): string {
     case 'flip_multiplier':
       return `+${Math.round(perk.amount * 100)}% FLP`;
     case 'cashback_bonus':
-      return `+${Math.round(perk.amount * 100)}% CB`;
+      return `+${Number((perk.amount * 100).toFixed(1))}% CB`;
   }
 }
 
@@ -85,11 +97,13 @@ export function TrolleyTray({
         {/* Sidescrolling items snapped to whole virtual pixels */}
         {state.trolley.map((item: TrolleyItemInstance) => {
           const leftPx = Math.round(item.x);
+          const isSellable = item.resaleRatio > 0;
           const exceedsCredit = item.cost > remainingCredit + 1e-9;
-          const blockedByTray = item.baseValue > 0 && inventoryFull;
+          const blockedByTray = isSellable && inventoryFull;
           const disabled =
             state.status !== 'running' || exceedsCredit || blockedByTray;
-          const flipCash = item.baseValue > 0 ? getItemFlipCash(item, state) : 0;
+          const estSell = isSellable ? getItemFlipCash(item, state) : 0;
+          const isProfit = isSellable && estSell >= item.cost;
 
           return (
             <button
@@ -104,25 +118,38 @@ export function TrolleyTray({
               }}
               disabled={disabled}
               onClick={() => onBuy(item.instanceId)}
-              title={`${item.name} — Swipe ${formatCurrency(item.cost)}${
+              title={`${item.name} — Buy ${formatCurrency(item.cost)}${
                 item.perk ? ` (${item.perk.label})` : ''
-              }${flipCash > 0 ? ` · Flips for ${formatCurrency(flipCash)}` : ''}`}
+              }${
+                isSellable
+                  ? ` · Est. Sell ${formatCurrency(estSell)} (${
+                      isProfit ? 'PROFIT' : 'LOSS'
+                    })`
+                  : ''
+              }`}
             >
               <span className={`trolley-rarity-bar rarity-${item.rarity}`} />
               <span className="trolley-item-label">{item.shortLabel}</span>
-              <span className="trolley-item-cost">
-                {formatTilePrice(item.cost)}
+              <span className="trolley-item-mid">
+                <ItemIcon itemId={item.templateId} name={item.name} size={16} />
+                <span className="trolley-item-cost">
+                  {formatTilePrice(item.cost)}
+                </span>
               </span>
               <span
                 className={`trolley-item-badge ${
-                  item.perk
-                    ? 'trolley-item-badge--perk'
-                    : 'trolley-item-badge--flip'
+                  isSellable
+                    ? isProfit
+                      ? 'trolley-item-badge--profit'
+                      : 'trolley-item-badge--loss'
+                    : 'trolley-item-badge--perk'
                 }`}
               >
-                {item.perk
-                  ? formatCompactPerk(item.perk)
-                  : `->${formatTilePrice(flipCash)}`}
+                {isSellable
+                  ? `->${formatTilePrice(estSell)}`
+                  : item.perk
+                    ? formatCompactPerk(item.perk)
+                    : 'PERK'}
               </span>
             </button>
           );
