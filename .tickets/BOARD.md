@@ -29,3 +29,4 @@ _None_
 | [SHAM-008](./SHAM-008.md) | Depreciating Trolley Item Catalog, Scaling Card Fees & Cashback Perks | `content-designer` | `feature/SHAM-008-depreciation-catalog-fees` | `SHAM-002`, `SHAM-007` |
 | [SHAM-009](./SHAM-009.md) | 16x16 Pixel ItemIcon Sprites, Resale Color-Coding, Autopay Controls, Inflation HUD & BANKRUPT Modal | `ui-animator` | `feature/SHAM-009-item-icons-autopay-bankrupt-ui` | `SHAM-003`, `SHAM-006`, `SHAM-007`, `SHAM-008` |
 | [SHAM-010](./SHAM-010.md) | QA Audit & Board Sign-Off for Roguelike Systems (SHAM-007 through SHAM-009) | `ticket-pm-qa` | `feature/SHAM-010-qa-and-board-update` | `SHAM-007`, `SHAM-008`, `SHAM-009` |
+| [SHAM-011](./SHAM-011.md) | Pixel-Art Intro / Title Screen (`640x360`) | `ui-animator` | `feature/SHAM-011-pixel-intro-screen` | `SHAM-003`, `SHAM-009` |
