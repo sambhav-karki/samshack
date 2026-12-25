@@ -112,9 +112,15 @@ describe('CREDIT_CARDS catalog', () => {
       expect(Number.isFinite(card.apr)).toBe(true);
       expect(card.apr).toBeGreaterThanOrEqual(0);
       expect(card.apr).toBeLessThanOrEqual(1);
+      expect(Number.isFinite(card.baseMinPayment)).toBe(true);
+      expect(card.baseMinPayment).toBeGreaterThan(0);
       expect(Number.isFinite(card.minPaymentRate)).toBe(true);
       expect(card.minPaymentRate).toBeGreaterThan(0);
       expect(card.minPaymentRate).toBeLessThanOrEqual(0.5);
+      expect(Number.isFinite(card.cycleFee)).toBe(true);
+      expect(card.cycleFee).toBeGreaterThan(0);
+      expect(Number.isFinite(card.lateFee)).toBe(true);
+      expect(card.lateFee).toBeGreaterThan(0);
       expect(Number.isFinite(card.billingCycleSeconds)).toBe(true);
       expect(card.billingCycleSeconds).toBeGreaterThan(0);
       expect(Number.isFinite(card.cashbackRate)).toBe(true);
@@ -124,10 +130,15 @@ describe('CREDIT_CARDS catalog', () => {
       expect(card.requiredCreditScore).toBeLessThanOrEqual(CREDIT_SCORE_MAX);
 
       if (i > 0) {
-        expect(card.creditLimit).toBeGreaterThan(CREDIT_CARDS[i - 1].creditLimit);
+        const prev = CREDIT_CARDS[i - 1];
+        expect(card.creditLimit).toBeGreaterThan(prev.creditLimit);
         expect(card.requiredCreditScore).toBeGreaterThan(
-          CREDIT_CARDS[i - 1].requiredCreditScore,
+          prev.requiredCreditScore,
         );
+        expect(card.baseMinPayment).toBeGreaterThan(prev.baseMinPayment);
+        expect(card.minPaymentRate).toBeGreaterThan(prev.minPaymentRate);
+        expect(card.cycleFee).toBeGreaterThan(prev.cycleFee);
+        expect(card.lateFee).toBeGreaterThan(prev.lateFee);
       }
     }
 
@@ -166,8 +177,59 @@ describe('TROLLEY_ITEMS catalog', () => {
       expect(item, `Missing starter item: ${name}`).toBeDefined();
       expect(item!.minCreditScore).toBeLessThanOrEqual(300);
       expect(item!.cost).toBeLessThanOrEqual(100);
-      expect(item!.baseValue).toBeGreaterThan(item!.cost);
+      expect(item!.resaleRatio).toBeGreaterThanOrEqual(0.25);
+      expect(item!.resaleRatio).toBeLessThanOrEqual(0.6);
+      expect(item!.baseValue).toBe(
+        Math.round(item!.cost * item!.resaleRatio),
+      );
+      expect(item!.baseValue).toBeLessThan(item!.cost);
     }
+  });
+
+  it('enforces realistic depreciation on >= 65% of sellables, rare flippers in [0.85, 1.30], and >= 2 cashback items', () => {
+    const iconIds = new Set<string>();
+
+    for (const item of TROLLEY_ITEMS) {
+      iconIds.add(item.iconId);
+      expect(Number.isFinite(item.resaleRatio)).toBe(true);
+      expect(item.resaleRatio).toBeGreaterThanOrEqual(0);
+      expect(item.baseValue).toBe(Math.round(item.cost * item.resaleRatio));
+
+      if (item.resaleRatio === 0) {
+        expect(item.baseValue).toBe(0);
+        expect(item.perk).toBeDefined();
+      }
+
+      if (item.rarity === 'common' || item.rarity === 'uncommon') {
+        expect(item.resaleRatio).toBeGreaterThanOrEqual(0.25);
+        expect(item.resaleRatio).toBeLessThanOrEqual(0.6);
+      }
+    }
+
+    const sellableItems = TROLLEY_ITEMS.filter((item) => item.resaleRatio > 0);
+    const depreciatingItems = sellableItems.filter(
+      (item) => item.resaleRatio >= 0.25 && item.resaleRatio <= 0.6,
+    );
+    expect(sellableItems.length).toBeGreaterThan(0);
+    expect(depreciatingItems.length / sellableItems.length).toBeGreaterThanOrEqual(
+      0.65,
+    );
+
+    const rareFlippers = sellableItems.filter(
+      (item) =>
+        (item.rarity === 'rare' ||
+          item.rarity === 'epic' ||
+          item.rarity === 'legendary') &&
+        item.resaleRatio >= 0.85 &&
+        item.resaleRatio <= 1.3,
+    );
+    expect(rareFlippers.length).toBeGreaterThanOrEqual(4);
+
+    const cashbackItems = TROLLEY_ITEMS.filter(
+      (item) => item.perk?.kind === 'cashback_bonus',
+    );
+    expect(cashbackItems.length).toBeGreaterThanOrEqual(2);
+    expect(iconIds.size).toBe(TROLLEY_ITEMS.length);
   });
 
   it('validates numeric bounds, rarities, perk integrity, and tier coverage across all cards', () => {
@@ -219,6 +281,7 @@ describe('TROLLEY_ITEMS catalog', () => {
     expect(itemPerkKinds.has('auto_flipper')).toBe(true);
     expect(itemPerkKinds.has('cs_multiplier')).toBe(true);
     expect(itemPerkKinds.has('flip_multiplier')).toBe(true);
+    expect(itemPerkKinds.has('cashback_bonus')).toBe(true);
 
     // Every credit card tier has at least 2 dedicated affordable items in its scale band
     for (const card of CREDIT_CARDS) {
@@ -285,6 +348,7 @@ describe('UPGRADES catalog', () => {
     expect(upgradePerkKinds.has('auto_flipper')).toBe(true);
     expect(upgradePerkKinds.has('cs_multiplier')).toBe(true);
     expect(upgradePerkKinds.has('flip_multiplier')).toBe(true);
+    expect(upgradePerkKinds.has('cashback_bonus')).toBe(true);
   });
 });
 

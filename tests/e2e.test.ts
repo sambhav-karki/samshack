@@ -80,7 +80,8 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
     for (let attempt = 0; attempt < 40 && !purchasedItem; attempt += 1) {
       const candidate = state.trolley.find(
         (item) =>
-          item.baseValue > 0 &&
+          item.resaleRatio > 0 &&
+          item.resaleRatio <= 0.6 &&
           item.cost <= state.cards[0].creditLimit - state.cards[0].balance,
       );
       if (candidate) {
@@ -183,14 +184,18 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
     while (computeStats(state).creditScore < 360 && guardCycles < 35) {
       const active = state.cards.find((c) => c.id === state.activeCardId)!;
 
-      // Buy & flip items profitably to fund autopay + upgrades while staying in sweet-spot
+      // Buy & flip highest-profit items to fund autopay + upgrades while staying in sweet-spot
       const flippables = state.trolley
         .filter(
           (item) =>
             item.resaleRatio > 0 &&
-            item.cost <= active.creditLimit - active.balance,
+            item.cost <= active.creditLimit - active.balance &&
+            getItemFlipCash(item, state) > item.cost,
         )
-        .sort((a, b) => a.cost - b.cost);
+        .sort(
+          (a, b) =>
+            getItemFlipCash(b, state) - b.cost - (getItemFlipCash(a, state) - a.cost),
+        );
 
       if (
         (state.cash < 50 || computeStats(state).utilization < 0.08) &&
