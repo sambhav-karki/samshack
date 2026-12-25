@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BILLING_CYCLE_SECONDS,
   buyTrolleyItem,
   buyUpgrade,
   clampCreditScore,
+  computeBalanceScale,
   computeCardPaymentAmount,
+  computeStatementLuckChance,
   computeStats,
   createInitialState,
   CREDIT_SCORE_MAX,
@@ -11,12 +14,14 @@ import {
   DEFAULT_STARTING_CASH,
   DEFAULT_STARTING_CREDIT_SCORE,
   DEFAULT_STARTING_SELL_POWER,
+  evaluateStatementClose,
   formatCreditScore,
   formatCurrency,
   formatPercent,
   getCreditTier,
   getItemFlipCash,
   getUpgradeCost,
+  getUtilizationBracket,
   hashSeed,
   isWinConditionMet,
   MIN_WIN_CREDIT_SCORE,
@@ -256,7 +261,18 @@ describe('createInitialState', () => {
     expect(stats.totalDebt).toBe(0);
     expect(stats.totalCreditLimit).toBe(100);
     expect(stats.utilization).toBe(0);
-    expect(stats.utilizationZone).toBe('stagnant');
+    expect(stats.utilizationZone).toBe('inactive');
+    expect(stats.csRatePerSecond).toBe(0);
+    expect(state.billingCycleNumber).toBe(1);
+    expect(state.billingCycleElapsed).toBe(0);
+    expect(state.lastStatementSummary).toBeNull();
+    expect(stats.billingCycleNumber).toBe(1);
+    expect(stats.billingCycleElapsed).toBe(0);
+    expect(stats.billingCycleDuration).toBe(BILLING_CYCLE_SECONDS);
+    expect(stats.billingCycleRemaining).toBe(BILLING_CYCLE_SECONDS);
+    expect(stats.billingCycleProgress).toBe(0);
+    expect(stats.balanceScale).toBeCloseTo(0.35, 6);
+    expect(stats.projectedBaseDelta).toBe(-1);
     expect(stats.sellPower).toBe(1.0);
     expect(stats.effectiveFlipMultiplier).toBe(1.0);
   });
@@ -582,7 +598,9 @@ describe('perks, upgrades, and auto-flipper', () => {
     const stats = computeStats(boosted);
     expect(stats.luck).toBeCloseTo(2.5, 6);
     expect(stats.csMultiplier).toBeCloseTo(2.0, 6);
-    expect(stats.csRatePerSecond).toBeCloseTo(3.6, 6); // 1.8 * 2.0
+    expect(stats.csRatePerSecond).toBe(0);
+    // $8 debt => balanceScale 0.35, baseDelta +6, csMultiplier 2.0 => round(4.2) = +4
+    expect(stats.projectedBaseDelta).toBe(4);
 
     // Verify higher luck yields more rare/epic perk spawns over 120s of deterministic ticks
     const countRareSpawns = (luckBonus: number) => {
@@ -697,62 +715,274 @@ describe('payCard modes (min, sweetspot, custom)', () => {
   });
 });
 
-describe('credit score utilization brackets, trolley ticks, and billing cycles', () => {
-  it('grows fastest at 1%-14%, slower at 15%-29%, stagnates slightly at 0%, and drops at 30%+ (clamped [200, 850])', () => {
-    const makeWithBalance = (balance: number, score = 400): GameState => {
-      const s = createInitialState(501);
+describe('billing-cycle credit score rebalance, trolley ticks, and card cycles', () => {
+  it('does NOT change Credit Score mid-cycle (29.9s) and closes statement at 30s', () => {
+    const base = createInitialState(501);
+    const state: GameState = {
+      ...base,
+      creditScore: 300,
+      cards: [{ ...base.cards[0], balance: 10, creditLimit: 100, apr: 0, billingCycleSeconds: 999 }],
+    };
+
+    // Tick 29.9s (119 * 0.25s = 29.75s, plus 0.15s = 29.9s)
+    const at299 = tickGame(advanceSeconds(state, 29.75, 0.25), 0.15);
+    expect(at299.billingCycleElapsed).toBeCloseTo(29.9, 6);
+    expect(at299.billingCycleNumber).toBe(1);
+    expect(at299.creditScore).toBe(300);
+    expect(at299.lastStatementSummary).toBeNull();
+    expect(computeStats(at299).csRatePerSecond).toBe(0);
+    expect(computeStats(at299).billingCycleRemaining).toBeCloseTo(0.1, 6);
+
+    // Tick final 0.1s -> reaches 30.0s -> statement #1 closes!
+    const at300 = tickGame(at299, 0.1);
+    expect(at300.billingCycleNumber).toBe(2);
+    expect(at300.billingCycleElapsed).toBeCloseTo(0, 6);
+    expect(at300.lastStatementSummary).not.toBeNull();
+
+    const summary = at300.lastStatementSummary!;
+    expect(summary.cycleNumber).toBe(1);
+    expect(summary.utilization).toBeCloseTo(0.1, 6);
+    expect(summary.utilizationZone).toBe('sweetspot');
+    expect(summary.balanceScale).toBeCloseTo(0.35, 6);
+    expect(summary.baseDelta).toBe(6);
+    expect(summary.reason).toBe('1-14% Sweet Spot');
+    expect(summary.previousScore).toBe(300);
+    expect(summary.newScore).toBe(at300.creditScore);
+    expect(summary.finalDelta).toBe(summary.newScore - 300);
+    expect(summary.finalDelta).toBeGreaterThan(0);
+    expect(typeof summary.luckTriggered).toBe('boolean');
+    expect(summary.closedAtSeconds).toBeCloseTo(30, 5);
+  });
+
+  it('evaluates all 5 utilization brackets accurately (0%, 1-14%, 15-29%, 30-74%, 75%+) and clamps [200, 850]', () => {
+    expect(getUtilizationBracket(0, 0)).toEqual({
+      zone: 'inactive',
+      baseDelta: -2,
+      reason: '0% Inactive',
+    });
+    expect(getUtilizationBracket(0.005, 0.5)).toEqual({
+      zone: 'inactive',
+      baseDelta: -2,
+      reason: '0% Inactive',
+    });
+    expect(getUtilizationBracket(0.01, 1)).toEqual({
+      zone: 'sweetspot',
+      baseDelta: 6,
+      reason: '1-14% Sweet Spot',
+    });
+    expect(getUtilizationBracket(0.14, 14)).toEqual({
+      zone: 'sweetspot',
+      baseDelta: 6,
+      reason: '1-14% Sweet Spot',
+    });
+    expect(getUtilizationBracket(0.15, 15)).toEqual({
+      zone: 'healthy',
+      baseDelta: 3,
+      reason: '15-29% Healthy',
+    });
+    expect(getUtilizationBracket(0.29, 29)).toEqual({
+      zone: 'healthy',
+      baseDelta: 3,
+      reason: '15-29% Healthy',
+    });
+    expect(getUtilizationBracket(0.3, 30)).toEqual({
+      zone: 'warning',
+      baseDelta: -5,
+      reason: '30-74% Warning',
+    });
+    expect(getUtilizationBracket(0.74, 74)).toEqual({
+      zone: 'warning',
+      baseDelta: -5,
+      reason: '30-74% Warning',
+    });
+    expect(getUtilizationBracket(0.75, 75)).toEqual({
+      zone: 'danger',
+      baseDelta: -12,
+      reason: '75%+ Danger',
+    });
+    expect(getUtilizationBracket(1.05, 105)).toEqual({
+      zone: 'danger',
+      baseDelta: -12,
+      reason: '75%+ Danger',
+    });
+
+    // Find a deterministic seed that does NOT trigger luck at base luck=1.0 (chance 0.15)
+    let nonLuckySeed = 1;
+    for (let s = 1; s < 100; s += 1) {
+      if (!new SeededRng(s).chance(computeStatementLuckChance(1.0))) {
+        nonLuckySeed = s;
+        break;
+      }
+    }
+
+    const makeWithBalance = (balance: number, limit = 100, score = 400): GameState => {
+      const base = createInitialState(501);
       return {
-        ...s,
+        ...base,
         creditScore: score,
-        cards: [{ ...s.cards[0], balance, creditLimit: 100, apr: 0 }],
+        cards: [{ ...base.cards[0], balance, creditLimit: limit, apr: 0, billingCycleSeconds: 999 }],
       };
     };
 
-    const stagnantStats = computeStats(makeWithBalance(0, 400));
-    const sweetStats = computeStats(makeWithBalance(8, 400));
-    const healthyStats = computeStats(makeWithBalance(22, 400));
-    const highStats = computeStats(makeWithBalance(45, 400));
-    const criticalStats = computeStats(makeWithBalance(80, 400));
-    const overLimitStats = computeStats(makeWithBalance(110, 400));
+    const inactive = evaluateStatementClose(makeWithBalance(0, 100, 400), new SeededRng(nonLuckySeed));
+    const sweet = evaluateStatementClose(makeWithBalance(100, 1000, 400), new SeededRng(nonLuckySeed));
+    const healthy = evaluateStatementClose(makeWithBalance(200, 1000, 400), new SeededRng(nonLuckySeed));
+    const warning = evaluateStatementClose(makeWithBalance(500, 1000, 400), new SeededRng(nonLuckySeed));
+    const danger = evaluateStatementClose(makeWithBalance(800, 1000, 400), new SeededRng(nonLuckySeed));
 
-    expect(stagnantStats.utilizationZone).toBe('stagnant');
-    expect(stagnantStats.csRatePerSecond).toBeLessThan(0);
+    expect(inactive.baseDelta).toBe(-2);
+    expect(inactive.utilizationZone).toBe('inactive');
+    expect(inactive.finalDelta).toBe(-1); // round(-2 * 0.35)
 
-    expect(sweetStats.utilizationZone).toBe('sweetspot');
-    expect(healthyStats.utilizationZone).toBe('healthy');
-    expect(sweetStats.csRatePerSecond).toBeGreaterThan(
-      healthyStats.csRatePerSecond,
+    expect(sweet.baseDelta).toBe(6);
+    expect(sweet.utilizationZone).toBe('sweetspot');
+    expect(sweet.finalDelta).toBe(6); // balanceScale(100) = 1.0 -> round(6 * 1.0)
+
+    expect(healthy.baseDelta).toBe(3);
+    expect(healthy.utilizationZone).toBe('healthy');
+    expect(healthy.finalDelta).toBeGreaterThan(0);
+
+    expect(warning.baseDelta).toBe(-5);
+    expect(warning.utilizationZone).toBe('warning');
+    expect(warning.finalDelta).toBeLessThan(0);
+
+    expect(danger.baseDelta).toBe(-12);
+    expect(danger.utilizationZone).toBe('danger');
+    expect(danger.finalDelta).toBeLessThan(warning.finalDelta);
+
+    // Clamping at floor (200) and ceiling (850) on statement close
+    const floorHit = evaluateStatementClose(
+      makeWithBalance(9000, 10000, 205),
+      new SeededRng(nonLuckySeed),
     );
-    expect(healthyStats.csRatePerSecond).toBeGreaterThan(0);
+    expect(floorHit.newScore).toBe(200);
+    expect(floorHit.finalDelta).toBe(-5);
 
-    expect(highStats.utilizationZone).toBe('high');
-    expect(highStats.csRatePerSecond).toBeLessThan(0);
-
-    expect(criticalStats.utilizationZone).toBe('critical');
-    expect(criticalStats.csRatePerSecond).toBeLessThan(
-      highStats.csRatePerSecond,
+    const ceilHit = evaluateStatementClose(
+      makeWithBalance(10000, 100000, 845),
+      new SeededRng(nonLuckySeed),
     );
-    expect(overLimitStats.csRatePerSecond).toBeLessThan(
-      criticalStats.csRatePerSecond,
-    );
+    expect(ceilHit.newScore).toBe(850);
+    expect(ceilHit.finalDelta).toBe(5);
+  });
 
-    // Tick 2 seconds in each bracket
-    const afterSweet = advanceSeconds(makeWithBalance(8, 400), 2.0, 0.25);
-    const afterHealthy = advanceSeconds(makeWithBalance(22, 400), 2.0, 0.25);
-    const afterZero = advanceSeconds(makeWithBalance(0, 400), 2.0, 0.25);
-    const afterHigh = advanceSeconds(makeWithBalance(45, 400), 2.0, 0.25);
+  it('scales CS delta by Total Balance: $15 changes CS much less than $10,000 at the same utilization bracket', () => {
+    expect(computeBalanceScale(0)).toBeCloseTo(0.35, 6);
+    expect(computeBalanceScale(15)).toBeCloseTo(0.35, 6);
+    expect(computeBalanceScale(100)).toBeCloseTo(1.0, 6);
+    expect(computeBalanceScale(10_000)).toBeCloseTo(3.0, 6);
 
-    expect(afterSweet.creditScore).toBeCloseTo(403.6, 4);
-    expect(afterHealthy.creditScore).toBeCloseTo(401.1, 4);
-    expect(afterZero.creditScore).toBeCloseTo(399.84, 4);
-    expect(afterHigh.creditScore).toBeCloseTo(397.6, 4);
+    let nonLuckySeed = 1;
+    for (let s = 1; s < 100; s += 1) {
+      if (!new SeededRng(s).chance(computeStatementLuckChance(1.0))) {
+        nonLuckySeed = s;
+        break;
+      }
+    }
 
-    // Clamping at floor (200) and ceiling (850)
-    const floorHit = advanceSeconds(makeWithBalance(90, 201), 5.0, 0.25);
-    expect(floorHit.creditScore).toBe(200);
+    const base = createInitialState(510);
+    // Both at exact 10% utilization (sweetspot, baseDelta = +6)
+    const lowBalanceState: GameState = {
+      ...base,
+      creditScore: 400,
+      cards: [{ ...base.cards[0], balance: 15, creditLimit: 150, apr: 0 }],
+    };
+    const highBalanceState: GameState = {
+      ...base,
+      creditScore: 400,
+      cards: [{ ...base.cards[0], balance: 10_000, creditLimit: 100_000, apr: 0 }],
+    };
 
-    const ceilHit = advanceSeconds(makeWithBalance(8, 849), 5.0, 0.25);
-    expect(ceilHit.creditScore).toBe(850);
+    const lowSummary = evaluateStatementClose(lowBalanceState, new SeededRng(nonLuckySeed));
+    const highSummary = evaluateStatementClose(highBalanceState, new SeededRng(nonLuckySeed));
+
+    expect(lowSummary.utilization).toBeCloseTo(0.1, 6);
+    expect(highSummary.utilization).toBeCloseTo(0.1, 6);
+    expect(lowSummary.balanceScale).toBeCloseTo(0.35, 6);
+    expect(highSummary.balanceScale).toBeCloseTo(3.0, 6);
+    expect(lowSummary.finalDelta).toBe(2); // round(6 * 0.35 = 2.1) = +2
+    expect(highSummary.finalDelta).toBe(18); // round(6 * 3.0 = 18.0) = +18
+    expect(highSummary.finalDelta).toBeGreaterThan(lowSummary.finalDelta * 5);
+  });
+
+  it('applies Luck at statement close: multiplies positive gains (1.25x-2.0x) and cushions negative drops (0.5x-0.85x)', () => {
+    expect(computeStatementLuckChance(1.0)).toBeCloseTo(0.15, 6);
+    expect(computeStatementLuckChance(2.0)).toBeCloseTo(0.35, 6);
+    expect(computeStatementLuckChance(10.0)).toBeCloseTo(0.85, 6);
+
+    // Find deterministic seeds: one lucky and one unlucky at base luck = 1.0
+    let luckySeed = -1;
+    let unluckySeed = -1;
+    for (let s = 1; s < 500; s += 1) {
+      const triggered = new SeededRng(s).chance(computeStatementLuckChance(1.0));
+      if (triggered && luckySeed === -1) luckySeed = s;
+      if (!triggered && unluckySeed === -1) unluckySeed = s;
+      if (luckySeed !== -1 && unluckySeed !== -1) break;
+    }
+    expect(luckySeed).toBeGreaterThan(0);
+    expect(unluckySeed).toBeGreaterThan(0);
+
+    const base = createInitialState(512);
+
+    // Positive bracket (10% sweetspot, $10,000 debt => balanceScale 3.0, non-lucky = +18)
+    const posState: GameState = {
+      ...base,
+      creditScore: 400,
+      cards: [{ ...base.cards[0], balance: 10_000, creditLimit: 100_000, apr: 0 }],
+    };
+    const posHighLuckState: GameState = {
+      ...posState,
+      perks: [{ id: 'mega-clover', name: 'Mega Clover', kind: 'luck', amountPerStack: 4.0, count: 1 }],
+    };
+
+    const posUnlucky = evaluateStatementClose(posState, new SeededRng(unluckySeed));
+    const posLucky = evaluateStatementClose(posState, new SeededRng(luckySeed));
+    const posHighLucky = evaluateStatementClose(posHighLuckState, new SeededRng(luckySeed));
+
+    expect(posUnlucky.luckTriggered).toBe(false);
+    expect(posUnlucky.luckMultiplier).toBe(1.0);
+    expect(posUnlucky.finalDelta).toBe(18);
+
+    expect(posLucky.luckTriggered).toBe(true);
+    expect(posLucky.luckMultiplier).toBeGreaterThanOrEqual(1.25);
+    expect(posLucky.luckMultiplier).toBeLessThanOrEqual(2.0);
+    expect(posLucky.finalDelta).toBeGreaterThan(posUnlucky.finalDelta);
+
+    expect(posHighLucky.luckTriggered).toBe(true);
+    expect(posHighLucky.luckMultiplier).toBeGreaterThanOrEqual(posLucky.luckMultiplier);
+    expect(posHighLucky.luckMultiplier).toBeLessThanOrEqual(2.0);
+    expect(posHighLucky.finalDelta).toBeGreaterThanOrEqual(posLucky.finalDelta);
+
+    // Negative bracket (80% danger, $10,000 debt => balanceScale 3.0, non-lucky = -36)
+    const negState: GameState = {
+      ...base,
+      creditScore: 500,
+      cards: [{ ...base.cards[0], balance: 10_000, creditLimit: 12_500, apr: 0 }],
+    };
+    const negHighLuckState: GameState = {
+      ...negState,
+      perks: [{ id: 'mega-clover', name: 'Mega Clover', kind: 'luck', amountPerStack: 4.0, count: 1 }],
+    };
+
+    const negUnlucky = evaluateStatementClose(negState, new SeededRng(unluckySeed));
+    const negLucky = evaluateStatementClose(negState, new SeededRng(luckySeed));
+    const negHighLucky = evaluateStatementClose(negHighLuckState, new SeededRng(luckySeed));
+
+    expect(negUnlucky.luckTriggered).toBe(false);
+    expect(negUnlucky.luckMultiplier).toBe(1.0);
+    expect(negUnlucky.finalDelta).toBe(-36);
+
+    expect(negLucky.luckTriggered).toBe(true);
+    expect(negLucky.luckMultiplier).toBeGreaterThanOrEqual(0.5);
+    expect(negLucky.luckMultiplier).toBeLessThanOrEqual(0.85);
+    // Softened negative drop is closer to 0 (strictly greater than -36)
+    expect(negLucky.finalDelta).toBeGreaterThan(negUnlucky.finalDelta);
+    expect(negLucky.finalDelta).toBeLessThan(0);
+
+    expect(negHighLucky.luckTriggered).toBe(true);
+    expect(negHighLucky.luckMultiplier).toBeGreaterThanOrEqual(0.5);
+    expect(negHighLucky.luckMultiplier).toBeLessThanOrEqual(negLucky.luckMultiplier);
+    expect(negHighLucky.finalDelta).toBeGreaterThanOrEqual(negLucky.finalDelta);
   });
 
   it('clamps large dt to 0.25s, scrolls & despawns trolley items, and spawns new items', () => {
@@ -773,10 +1003,10 @@ describe('credit score utilization brackets, trolley ticks, and billing cycles',
     }
   });
 
-  it('auto-pays billing cycle minimum when cash is sufficient and penalizes delinquency when cash is short', () => {
+  it('auto-pays card minimum due and tracks delinquency WITHOUT modifying Credit Score mid-cycle', () => {
     const base = createInitialState(503);
 
-    // Sufficient cash for auto-pay
+    // Sufficient cash for auto-pay (mid-cycle: billingCycleElapsed = 0)
     const funded: GameState = {
       ...base,
       cash: 50,
@@ -795,9 +1025,10 @@ describe('credit score utilization brackets, trolley ticks, and billing cycles',
     expect(afterFunded.cards[0].balance).toBe(5);
     expect(afterFunded.cash).toBe(45);
     expect(afterFunded.cards[0].delinquentCycles).toBe(0);
-    expect(afterFunded.creditScore).toBeGreaterThan(402);
+    // CS MUST NOT change mid-cycle!
+    expect(afterFunded.creditScore).toBe(400);
 
-    // Insufficient cash -> delinquency + CS penalty
+    // Insufficient cash -> delinquency increments, CS still unchanged mid-cycle!
     const broke: GameState = {
       ...base,
       cash: 1,
@@ -814,7 +1045,7 @@ describe('credit score utilization brackets, trolley ticks, and billing cycles',
     };
     const afterBroke = tickGame(broke, 0.25);
     expect(afterBroke.cards[0].delinquentCycles).toBe(1);
-    expect(afterBroke.creditScore).toBeLessThan(390);
+    expect(afterBroke.creditScore).toBe(400);
   });
 });
 
@@ -867,15 +1098,20 @@ describe('win condition ($1T debt AND CS >= 670)', () => {
       apr: 0,
     };
 
-    // At CS 669.0 -> after 0.1s tick, CS = 669.18 (< 670) -> still running!
+    // At CS 669.0 -> mid-cycle tick leaves CS = 669 -> still running!
     const almostWon: GameState = {
       ...base,
       creditScore: 669,
       cards: [highLimitCard],
     };
     const afterShortTick = tickGame(almostWon, 0.1);
-    expect(afterShortTick.creditScore).toBeLessThan(670);
+    expect(afterShortTick.creditScore).toBe(669);
     expect(afterShortTick.status).toBe('running');
+
+    // When the 30s billing cycle closes in sweetspot at $1T debt, CS crosses >= 670 -> transitions to 'won'!
+    const afterCycleClose = advanceSeconds(almostWon, BILLING_CYCLE_SECONDS, 0.25);
+    expect(afterCycleClose.creditScore).toBeGreaterThanOrEqual(670);
+    expect(afterCycleClose.status).toBe('won');
 
     // At CS 670.0 -> immediately transitions to 'won'
     const atThreshold: GameState = {
@@ -922,20 +1158,31 @@ describe('win condition ($1T debt AND CS >= 670)', () => {
 });
 
 describe('saveStore', () => {
-  it('round-trips a v2 GameState and rejects incompatible schemas', () => {
+  it('round-trips a v3 GameState and rejects incompatible schemas or invalid billing fields', () => {
     const storage = createMemoryStorage();
     let state = createInitialState(808);
     state = advanceSeconds(state, 1.5, 0.25);
 
+    expect(SAVE_SCHEMA_VERSION).toBe(3);
+    expect(SAVE_STORAGE_KEY).toBe('shamshack_save_v3');
     expect(hasSave(storage)).toBe(false);
     expect(saveGame(state, storage)).toBe(true);
     expect(hasSave(storage)).toBe(true);
     expect(loadGame(storage)).toEqual(state);
 
-    // Reject older schema version (v1)
+    // Reject older schema version (v2)
     storage.setItem(
       SAVE_STORAGE_KEY,
-      JSON.stringify({ schemaVersion: 1, savedAt: new Date().toISOString(), state }),
+      JSON.stringify({ schemaVersion: 2, savedAt: new Date().toISOString(), state }),
+    );
+    expect(loadGame(storage)).toBeNull();
+
+    // Reject v3 save missing billingCycleNumber / billingCycleElapsed
+    const corrupted = { ...state } as Partial<GameState>;
+    delete corrupted.billingCycleNumber;
+    storage.setItem(
+      SAVE_STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 3, savedAt: new Date().toISOString(), state: corrupted }),
     );
     expect(loadGame(storage)).toBeNull();
 

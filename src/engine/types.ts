@@ -8,7 +8,8 @@ export const DEFAULT_STARTING_SELL_POWER = 1.0;
 export const TROLLEY_TRACK_WIDTH = 448;
 export const TROLLEY_ITEM_WIDTH = 64;
 export const DEFAULT_MAX_INVENTORY = 12;
-export const SAVE_SCHEMA_VERSION = 2;
+export const BILLING_CYCLE_SECONDS = 30;
+export const SAVE_SCHEMA_VERSION = 3;
 
 export type CreditTier = 'Poor' | 'Fair' | 'Good' | 'Very Good' | 'Exceptional';
 
@@ -138,11 +139,26 @@ export interface GameCatalog {
 export type PayCardMode = 'min' | 'sweetspot' | 'custom';
 
 export type UtilizationZone =
-  | 'stagnant'
+  | 'inactive'
   | 'sweetspot'
   | 'healthy'
-  | 'high'
-  | 'critical';
+  | 'warning'
+  | 'danger';
+
+export interface StatementSummary {
+  cycleNumber: number;
+  utilization: number;
+  utilizationZone: UtilizationZone;
+  balanceScale: number;
+  luckTriggered: boolean;
+  luckMultiplier: number;
+  baseDelta: number;
+  finalDelta: number;
+  previousScore: number;
+  newScore: number;
+  reason: string;
+  closedAtSeconds: number;
+}
 
 export interface ActivityLogEntry {
   id: string;
@@ -159,6 +175,13 @@ export interface GameStats {
   creditScore: number;
   creditTier: CreditTier;
   csRatePerSecond: number;
+  billingCycleNumber: number;
+  billingCycleElapsed: number;
+  billingCycleDuration: number;
+  billingCycleRemaining: number;
+  billingCycleProgress: number;
+  balanceScale: number;
+  projectedBaseDelta: number;
   cash: number;
   sellPower: number;
   perkFlipMultiplier: number;
@@ -180,6 +203,9 @@ export interface GameState {
   creditScore: number;
   baseSellPower: number;
   elapsedSeconds: number;
+  billingCycleNumber: number;
+  billingCycleElapsed: number;
+  lastStatementSummary: StatementSummary | null;
   peakDebt: number;
   activeCardId: string;
   cards: CreditCard[];
