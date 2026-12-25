@@ -1,30 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { DeskDrawers, type DrawerTab } from './components/DeskDrawers';
+import { FlipTray } from './components/FlipTray';
+import { PayTerminal } from './components/PayTerminal';
+import { ReceiptHud } from './components/ReceiptHud';
+import { TrolleyTray } from './components/TrolleyTray';
+import { SHAMSHACK_CATALOG } from './data';
+import { formatCreditScore, formatCurrency } from './engine/format';
 import {
-  formatCreditScore,
-  formatCurrency,
-  formatPercent,
-  getCreditTier,
-} from './engine/format';
+  buyTrolleyItem,
+  buyUpgrade,
+  computeStats,
+  createInitialState,
+  payCard,
+  sellAllFlipItems,
+  sellFlipItem,
+  setActiveCard,
+  tickGame,
+  unlockCard,
+} from './engine/simulation';
+import type { GameState, PayCardMode } from './engine/types';
+import { clearSave, loadGame, saveGame } from './storage/saveStore';
 import {
-  CREDIT_SCORE_MAX,
-  CREDIT_SCORE_MIN,
-  DEFAULT_STARTING_CREDIT_SCORE,
-  MIN_WIN_CREDIT_SCORE,
-  WIN_DEBT_TARGET,
-} from './engine/types';
-import {
-  cardVariants,
-  mailerVariants,
+  drawerVariants,
   pixelTransformTemplate,
-  receiptVariants,
   VIRTUAL_HEIGHT,
   VIRTUAL_WIDTH,
+  winStampVariants,
 } from './styles/animations';
 
-type DeskTab = 'DESK' | 'MACHINES' | 'UPGRADES' | 'PERKS';
+type DeskTab = 'DESK' | DrawerTab;
 
-const DESK_TABS: readonly DeskTab[] = ['DESK', 'MACHINES', 'UPGRADES', 'PERKS'];
+const DESK_TABS: readonly DeskTab[] = ['DESK', 'CARDS', 'UPGRADES', 'PERKS'];
 
 function computeIntegerScale(): number {
   if (typeof window === 'undefined') {
@@ -35,23 +42,171 @@ function computeIntegerScale(): number {
   return Math.max(1, Math.min(scaleX, scaleY));
 }
 
+function formatRunClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function loadInitialRun(): GameState {
+  const saved = loadGame();
+  if (saved) {
+    return saved;
+  }
+  return createInitialState(undefined, SHAMSHACK_CATALOG);
+}
+
 export function App() {
   const [scale, setScale] = useState<number>(computeIntegerScale);
+  const [state, setState] = useState<GameState>(loadInitialRun);
   const [activeTab, setActiveTab] = useState<DeskTab>('DESK');
+  const [paused, setPaused] = useState<boolean>(false);
 
+  const stateRef = useRef<GameState>(state);
+  stateRef.current = state;
+
+  // Whole-integer viewport scaling listener
   useEffect(() => {
     const handleResize = () => setScale(computeIntegerScale());
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const score = DEFAULT_STARTING_CREDIT_SCORE;
-  const scorePct =
-    ((score - CREDIT_SCORE_MIN) / (CREDIT_SCORE_MAX - CREDIT_SCORE_MIN)) * 100;
-  const floorPct =
-    ((MIN_WIN_CREDIT_SCORE - CREDIT_SCORE_MIN) /
-      (CREDIT_SCORE_MAX - CREDIT_SCORE_MIN)) *
-    100;
+  // Real-time deterministic requestAnimationFrame tick loop
+  const runStatus = state.status;
+  useEffect(() => {
+    if (paused || runStatus !== 'running') {
+      return;
+    }
+
+    let frameId = 0;
+    let lastTime = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.max(0, (now - lastTime) / 1000);
+      lastTime = now;
+      if (dt > 0) {
+        setState((prev) => tickGame(prev, dt, SHAMSHACK_CATALOG));
+      }
+      frameId = window.requestAnimationFrame(step);
+    };
+
+    frameId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [paused, runStatus]);
+
+  // Auto-save every 5 seconds and on page unload
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      saveGame(stateRef.current);
+    }, 5000);
+
+    const handleUnload = () => {
+      saveGame(stateRef.current);
+    };
+    window.addEventListener('beforeunload', handleUnload);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('beforeunload', handleUnload);
+    };
+  }, []);
+
+  const applyAndSave = useCallback((updater: (prev: GameState) => GameState) => {
+    setState((prev) => {
+      const next = updater(prev);
+      if (next !== prev) {
+        saveGame(next);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleBuyTrolleyItem = useCallback(
+    (instanceId: string) => {
+      applyAndSave((prev) => buyTrolleyItem(prev, instanceId));
+    },
+    [applyAndSave],
+  );
+
+  const handleSellItem = useCallback(
+    (instanceId: string) => {
+      applyAndSave((prev) => sellFlipItem(prev, instanceId));
+    },
+    [applyAndSave],
+  );
+
+  const handleSellAll = useCallback(() => {
+    applyAndSave((prev) => sellAllFlipItems(prev));
+  }, [applyAndSave]);
+
+  const handlePayCard = useCallback(
+    (cardId: string, mode: PayCardMode, customAmount?: number) => {
+      applyAndSave((prev) => payCard(prev, cardId, mode, customAmount));
+    },
+    [applyAndSave],
+  );
+
+  const handleSelectCard = useCallback(
+    (cardId: string) => {
+      applyAndSave((prev) => setActiveCard(prev, cardId));
+    },
+    [applyAndSave],
+  );
+
+  const handleUnlockCard = useCallback(
+    (templateId: string) => {
+      applyAndSave((prev) => {
+        const unlocked = unlockCard(prev, templateId, SHAMSHACK_CATALOG);
+        if (unlocked === prev) {
+          return prev;
+        }
+        return setActiveCard(unlocked, templateId);
+      });
+    },
+    [applyAndSave],
+  );
+
+  const handleBuyUpgrade = useCallback(
+    (upgradeId: string) => {
+      applyAndSave((prev) => buyUpgrade(prev, upgradeId, SHAMSHACK_CATALOG));
+    },
+    [applyAndSave],
+  );
+
+  const handleNewRun = useCallback(() => {
+    clearSave();
+    const freshSeed = Math.floor(Date.now() % 2_147_483_647) || 1337;
+    const freshState = createInitialState(freshSeed, SHAMSHACK_CATALOG);
+    saveGame(freshState);
+    setState(freshState);
+    setPaused(false);
+    setActiveTab('DESK');
+  }, []);
+
+  const stats = useMemo(() => computeStats(state), [state]);
+
+  const activeCard = useMemo(
+    () =>
+      state.cards.find((c) => c.id === state.activeCardId && c.active) ??
+      state.cards[0],
+    [state.cards, state.activeCardId],
+  );
+
+  const unlockableCardCount = useMemo(() => {
+    const ownedIds = new Set(state.cards.map((c) => c.templateId));
+    let count = 0;
+    for (const template of SHAMSHACK_CATALOG.cards) {
+      if (
+        !ownedIds.has(template.id) &&
+        stats.creditScore + 1e-9 >= template.requiredCreditScore
+      ) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [state.cards, stats.creditScore]);
 
   return (
     <div className="viewport-letterbox">
@@ -59,169 +214,180 @@ export function App() {
         className="pixel-stage"
         style={{ ['--pixel-scale' as string]: scale }}
       >
-        {/* Top countertop rail */}
+        {/* Top countertop rail (22px) */}
         <header className="counter-rail">
-          <div className="brand-plaque">SHAMSHACK</div>
+          <div className="rail-left">
+            <span className="brand-plaque">SHAMSHACK</span>
+            <span className="clock-tag">
+              {formatRunClock(stats.elapsedSeconds)}
+            </span>
+          </div>
+
           <div className="rail-right">
-            <span className="cash-tray">CASH {formatCurrency(100)}</span>
+            <span className="cash-tray">CASH {formatCurrency(stats.cash)}</span>
+            <button
+              type="button"
+              className={`rail-btn${paused ? ' rail-btn--paused' : ''}`}
+              disabled={state.status !== 'running'}
+              onClick={() => setPaused((p) => !p)}
+            >
+              {paused ? 'PLAY' : 'PAUSE'}
+            </button>
+            <button
+              type="button"
+              className="rail-btn rail-btn--new"
+              onClick={handleNewRun}
+              title="Clear saved run and start fresh"
+            >
+              NEW
+            </button>
             <span className="scale-tag">{scale}X</span>
           </div>
         </header>
 
         {/* Main 640x360 banker's green desk mat */}
         <main className="desk-mat">
-          {/* Left: Manila Mailer Pile */}
-          <section className="mailer-zone" aria-label="Mailers">
-            <div className="zone-tag">
-              <span>MAILERS</span>
-              <span>1</span>
-            </div>
+          {/* Left 452px column: Desk OR Manila Folder Drawer */}
+          <div className="desk-left">
+            {activeTab === 'DESK' ? (
+              <>
+                <TrolleyTray
+                  state={state}
+                  activeCard={activeCard}
+                  paused={paused}
+                  onBuy={handleBuyTrolleyItem}
+                />
 
-            <div className="mailer-stack">
-              <div className="mailer-under" />
-              <motion.article
-                className="mailer-sheet"
-                variants={mailerVariants}
-                initial="hidden"
-                animate="visible"
-                whileHover="hover"
-                transformTemplate={pixelTransformTemplate}
-              >
-                <span className="stamp-oxblood">PRE-APPROVED</span>
-                <div className="mailer-title">SHAM GOLD LINE</div>
-                <div className="mailer-specs">
-                  <div>LIM {formatCurrency(2500)}</div>
-                  <div>APR 29.9%</div>
-                  <div>PULL -12 PTS</div>
-                </div>
-                <div className="mailer-actions">
-                  <button type="button" className="px-btn px-btn-good">
-                    OPEN
-                  </button>
-                  <button type="button" className="px-btn px-btn-danger">
-                    SHRED
-                  </button>
-                </div>
-              </motion.article>
-            </div>
-          </section>
+                <div className="desk-lower-row">
+                  <FlipTray
+                    state={state}
+                    stats={stats}
+                    onSell={handleSellItem}
+                    onSellAll={handleSellAll}
+                  />
 
-          {/* Center: Active Credit Card & Swipe Terminal */}
-          <section className="center-desk" aria-label="Card Terminal">
-            <div className="card-bay">
+                  <PayTerminal
+                    state={state}
+                    stats={stats}
+                    activeCard={activeCard}
+                    onPay={handlePayCard}
+                    onSelectCard={handleSelectCard}
+                  />
+                </div>
+              </>
+            ) : (
               <motion.div
-                className="credit-card-sprite"
-                variants={cardVariants}
+                key={activeTab}
+                className="drawer-motion-wrap"
+                variants={drawerVariants}
                 initial="hidden"
                 animate="visible"
-                whileHover="hover"
-                whileTap="tap"
                 transformTemplate={pixelTransformTemplate}
               >
-                <div className="card-stripe-top">
-                  <span>SHAM SECURED</span>
-                  <span>24.9%</span>
-                </div>
-                <div className="card-chip" />
-                <div className="card-balance-readout">
-                  {formatCurrency(0)}
-                </div>
-                <div className="card-meta-row">
-                  <span>LIM {formatCurrency(500)}</span>
-                  <span>2% CB</span>
-                </div>
+                <DeskDrawers
+                  activeDrawer={activeTab}
+                  state={state}
+                  stats={stats}
+                  onSelectCard={handleSelectCard}
+                  onUnlockCard={handleUnlockCard}
+                  onBuyUpgrade={handleBuyUpgrade}
+                  onCloseDrawer={() => setActiveTab('DESK')}
+                />
               </motion.div>
+            )}
+          </div>
 
-              <div className="cycle-track" title="Billing Cycle">
-                <div className="cycle-fill" />
-              </div>
-            </div>
+          {/* Right 164px column: Always-visible Thermal Receipt & Credit Bureau */}
+          <ReceiptHud stats={stats} log={state.log} />
+        </main>
 
-            <div className="swipe-terminal">
-              <div className="swipe-slot" />
-              <div className="terminal-lcd">
-                <span>READY</span>
-                <span>SHAM-001</span>
-              </div>
-              <div className="terminal-keys">
-                <button type="button" className="px-btn px-btn-primary">
-                  SWIPE
-                </button>
-                <button type="button" className="px-btn">
-                  PAY
-                </button>
-              </div>
-            </div>
-          </section>
+        {/* Bottom edge manila folder tabs (22px) */}
+        <footer className="folder-bar">
+          {DESK_TABS.map((tab) => {
+            const showCardBadge = tab === 'CARDS' && unlockableCardCount > 0;
+            return (
+              <button
+                key={tab}
+                type="button"
+                className={`folder-tab${activeTab === tab ? ' active' : ''}${
+                  showCardBadge ? ' folder-tab--alert' : ''
+                }`}
+                onClick={() => setActiveTab(tab)}
+              >
+                <span>{tab}</span>
+                {showCardBadge && (
+                  <span
+                    className="folder-tab-badge"
+                    title={`${unlockableCardCount} new card tier ready to open`}
+                  >
+                    +{unlockableCardCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <span className="folder-status">
+            {state.cards.length}/{SHAMSHACK_CATALOG.cards.length} CARDS ·
+            640x360
+          </span>
+        </footer>
 
-          {/* Right: Thermal Receipt & Credit Bureau Meter */}
-          <aside className="receipt-zone" aria-label="Receipt and Credit Bureau">
+        {/* Diegetic Win Stamp Overlay ($1T Debt + Good+ 670 CS) */}
+        {state.status === 'won' && (
+          <div className="win-overlay" role="dialog" aria-modal="true" aria-label="Victory">
             <motion.div
-              className="thermal-receipt"
-              variants={receiptVariants}
+              className="win-dossier"
+              variants={winStampVariants}
               initial="hidden"
               animate="visible"
               transformTemplate={pixelTransformTemplate}
             >
-              <div className="receipt-head">LEDGER RECEIPT</div>
-              <div className="receipt-row debt-total">
-                <span>DEBT</span>
-                <span>{formatCurrency(0)}</span>
+              <div className="win-stamp-seal">APPROVED · TRILLIONAIRE</div>
+              <div className="win-title">SHAMSHACK DEBT EMPEROR</div>
+              <div className="win-stats-grid">
+                <div className="win-stat">
+                  <span>FINAL DEBT</span>
+                  <span className="win-stat-debt">
+                    {formatCurrency(stats.totalDebt)}
+                  </span>
+                </div>
+                <div className="win-stat">
+                  <span>CREDIT SCORE</span>
+                  <span className="win-stat-score">
+                    {formatCreditScore(stats.creditScore)} ({stats.creditTier.toUpperCase()})
+                  </span>
+                </div>
+                <div className="win-stat">
+                  <span>RUN TIME</span>
+                  <span>{formatRunClock(stats.elapsedSeconds)}</span>
+                </div>
+                <div className="win-stat">
+                  <span>ITEMS FLIPPED</span>
+                  <span>{state.totalItemsFlipped}</span>
+                </div>
+                <div className="win-stat">
+                  <span>TOTAL PAID</span>
+                  <span>{formatCurrency(state.totalPaidOff)}</span>
+                </div>
+                <div className="win-stat">
+                  <span>CARDS OPENED</span>
+                  <span>
+                    {state.cards.length}/{SHAMSHACK_CATALOG.cards.length}
+                  </span>
+                </div>
               </div>
-              <div className="receipt-row">
-                <span>GOAL</span>
-                <span>{formatCurrency(WIN_DEBT_TARGET)}</span>
-              </div>
-              <div className="receipt-row">
-                <span>DEBT/S</span>
-                <span>{formatCurrency(0)}</span>
-              </div>
-              <div className="receipt-row">
-                <span>UTIL</span>
-                <span>{formatPercent(0)}</span>
-              </div>
-              <div className="receipt-progress-track">
-                <div className="receipt-progress-fill" style={{ width: '0%' }} />
+              <div className="win-actions">
+                <button
+                  type="button"
+                  className="px-btn px-btn-primary"
+                  onClick={handleNewRun}
+                >
+                  START NEW RUN
+                </button>
               </div>
             </motion.div>
-
-            <div className="bureau-box">
-              <div className="bureau-header">
-                <span>BUREAU</span>
-                <span className="bureau-stamp">{getCreditTier(score).toUpperCase()}</span>
-              </div>
-              <div className="bureau-score">
-                <span>{formatCreditScore(score)}</span>
-                <span className="bureau-floor">MIN {MIN_WIN_CREDIT_SCORE}</span>
-              </div>
-              <div className="bureau-bar">
-                <div
-                  className="bureau-fill"
-                  style={{ width: `${Math.round(scorePct)}%` }}
-                />
-                <div
-                  className="bureau-notch"
-                  style={{ left: `${Math.round(floorPct)}%` }}
-                />
-              </div>
-            </div>
-          </aside>
-        </main>
-
-        {/* Bottom edge folder tabs */}
-        <footer className="folder-bar">
-          {DESK_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              className={`folder-tab${activeTab === tab ? ' active' : ''}`}
-              onClick={() => setActiveTab(tab)}
-            >
-              {tab}
-            </button>
-          ))}
-          <span className="folder-status">640x360</span>
-        </footer>
+          </div>
+        )}
       </div>
     </div>
   );
