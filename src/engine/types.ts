@@ -1,9 +1,14 @@
 export const WIN_DEBT_TARGET = 1_000_000_000_000; // $1,000,000,000,000 ($1T)
 export const MIN_WIN_CREDIT_SCORE = 670; // Good+
-export const CREDIT_SCORE_MIN = 300;
+export const CREDIT_SCORE_MIN = 200;
 export const CREDIT_SCORE_MAX = 850;
-export const DEFAULT_STARTING_CREDIT_SCORE = 680;
-export const SAVE_SCHEMA_VERSION = 1;
+export const DEFAULT_STARTING_CREDIT_SCORE = 300;
+export const DEFAULT_STARTING_CASH = 25;
+export const DEFAULT_STARTING_SELL_POWER = 1.0;
+export const TROLLEY_TRACK_WIDTH = 448;
+export const TROLLEY_ITEM_WIDTH = 64;
+export const DEFAULT_MAX_INVENTORY = 12;
+export const SAVE_SCHEMA_VERSION = 2;
 
 export type CreditTier = 'Poor' | 'Fair' | 'Good' | 'Very Good' | 'Exceptional';
 
@@ -11,67 +16,133 @@ export type CardTier = 'Starter' | 'Gold' | 'Platinum' | 'Obsidian' | 'Mythic';
 
 export type RunStatus = 'running' | 'won' | 'lost';
 
+export type PerkKind =
+  | 'sell_power'
+  | 'credit_limit_flat'
+  | 'credit_limit_pct'
+  | 'luck'
+  | 'auto_flipper'
+  | 'cs_multiplier'
+  | 'flip_multiplier';
+
+export interface PerkEffect {
+  kind: PerkKind;
+  amount: number;
+  label: string;
+}
+
+export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+export interface TrolleyItemTemplate {
+  id: string;
+  name: string;
+  shortLabel: string;
+  tier: number;
+  rarity: ItemRarity;
+  cost: number;
+  baseValue: number;
+  minCreditScore: number;
+  minCreditLimit?: number;
+  perk?: PerkEffect;
+  iconId: string;
+  flavor: string;
+}
+
+export interface TrolleyItemInstance {
+  instanceId: string;
+  templateId: string;
+  name: string;
+  shortLabel: string;
+  rarity: ItemRarity;
+  cost: number;
+  baseValue: number;
+  perk?: PerkEffect;
+  iconId: string;
+  x: number;
+  speed: number;
+}
+
+export interface InventoryItem {
+  instanceId: string;
+  templateId: string;
+  name: string;
+  shortLabel: string;
+  rarity: ItemRarity;
+  costPaid: number;
+  baseValue: number;
+  iconId: string;
+  acquiredAtSeconds: number;
+}
+
+export interface CardTemplate {
+  id: string;
+  name: string;
+  shortName: string;
+  issuer: string;
+  tier: CardTier;
+  creditLimit: number;
+  apr: number; // Annual Percentage Rate as decimal (e.g. 0.2499 for 24.99%)
+  minPaymentRate: number; // Fraction of balance due per billing cycle (e.g. 0.05)
+  billingCycleSeconds: number;
+  cashbackRate: number; // Fraction of new charges returned as cash (e.g. 0.02)
+  requiredCreditScore: number;
+  paletteKey: string;
+  assetPath: string; // '/assets/cards/<id>.png'
+}
+
 export interface CreditCard {
   id: string;
   templateId: string;
   name: string;
+  shortName: string;
   issuer: string;
   tier: CardTier;
   balance: number;
   creditLimit: number;
-  apr: number; // Annual Percentage Rate as decimal (e.g. 0.2499 for 24.99%)
-  minPaymentRate: number; // Fraction of balance due per billing cycle (e.g. 0.03)
+  apr: number;
+  minPaymentRate: number;
   billingCycleSeconds: number;
   cycleElapsedSeconds: number;
-  cashbackRate: number; // Fraction of new charges returned as cash (e.g. 0.02)
+  cashbackRate: number;
   active: boolean;
   delinquentCycles: number;
+  paletteKey: string;
+  assetPath: string;
 }
 
-export interface MailerOffer {
-  id: string;
-  title: string;
-  description: string;
-  issuer: string;
-  offeredLimit: number;
-  apr: number;
-  signupBonus: number;
-  scoreImpact: number; // Immediate hard-pull / promo score delta
-  expiresInSeconds: number;
-  cardTemplateId: string;
-}
-
-export interface Machine {
+export interface UpgradeTemplate {
   id: string;
   name: string;
   description: string;
-  count: number;
   baseCost: number;
   costScaling: number;
-  debtPerSecond: number;
-  cashPerSecond: number;
-  utilizationModifier: number;
+  maxLevel: number;
+  effect: PerkEffect;
+  requiredCreditScore?: number;
 }
 
-export type ModifierKind = 'perk' | 'curse' | 'synergy';
-
-export interface Modifier {
+export interface PerkStack {
   id: string;
   name: string;
-  description: string;
-  kind: ModifierKind;
-  stackCount: number;
-  params: Record<string, number>;
+  kind: PerkKind;
+  amountPerStack: number;
+  count: number;
 }
 
-export interface Upgrade {
-  id: string;
-  name: string;
-  description: string;
-  cost: number;
-  purchased: boolean;
-  effectKey: string;
+export interface GameCatalog {
+  items: readonly TrolleyItemTemplate[];
+  cards: readonly CardTemplate[];
+  upgrades: readonly UpgradeTemplate[];
 }
+
+export type PayCardMode = 'min' | 'sweetspot' | 'custom';
+
+export type UtilizationZone =
+  | 'stagnant'
+  | 'sweetspot'
+  | 'healthy'
+  | 'high'
+  | 'critical';
 
 export interface ActivityLogEntry {
   id: string;
@@ -84,11 +155,17 @@ export interface GameStats {
   totalDebt: number;
   totalCreditLimit: number;
   utilization: number;
+  utilizationZone: UtilizationZone;
   creditScore: number;
   creditTier: CreditTier;
+  csRatePerSecond: number;
   cash: number;
-  debtPerSecond: number;
-  cashPerSecond: number;
+  sellPower: number;
+  perkFlipMultiplier: number;
+  effectiveFlipMultiplier: number;
+  luck: number;
+  csMultiplier: number;
+  autoFlipRate: number;
   elapsedSeconds: number;
   peakDebt: number;
   winProgress: number; // 0..1 fraction toward $1T
@@ -101,13 +178,21 @@ export interface GameState {
   status: RunStatus;
   cash: number;
   creditScore: number;
+  baseSellPower: number;
   elapsedSeconds: number;
   peakDebt: number;
+  activeCardId: string;
   cards: CreditCard[];
-  mailers: MailerOffer[];
-  machines: Machine[];
-  modifiers: Modifier[];
-  upgrades: Upgrade[];
+  trolley: TrolleyItemInstance[];
+  trolleySpawnCooldown: number;
+  inventory: InventoryItem[];
+  maxInventory: number;
+  autoFlipCooldown: number;
+  perks: PerkStack[];
+  upgradeLevels: Record<string, number>;
+  totalItemsFlipped: number;
+  totalPaidOff: number;
+  nextInstanceSeq: number;
   log: ActivityLogEntry[];
 }
 

@@ -4,7 +4,7 @@ import {
   type SavePayload,
 } from '../engine/types';
 
-export const SAVE_STORAGE_KEY = 'shamshack_save_v1';
+export const SAVE_STORAGE_KEY = 'shamshack_save_v2';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -23,7 +23,7 @@ function getDefaultStorage(): StorageLike | null {
   return null;
 }
 
-function isValidGameState(value: unknown): value is GameState {
+export function isValidGameState(value: unknown): value is GameState {
   if (!value || typeof value !== 'object') {
     return false;
   }
@@ -32,12 +32,29 @@ function isValidGameState(value: unknown): value is GameState {
     typeof candidate.version === 'number' &&
     typeof candidate.seed === 'number' &&
     typeof candidate.rngState === 'number' &&
+    (candidate.status === 'running' ||
+      candidate.status === 'won' ||
+      candidate.status === 'lost') &&
     typeof candidate.cash === 'number' &&
     typeof candidate.creditScore === 'number' &&
+    typeof candidate.baseSellPower === 'number' &&
     typeof candidate.elapsedSeconds === 'number' &&
+    typeof candidate.peakDebt === 'number' &&
+    typeof candidate.activeCardId === 'string' &&
     Array.isArray(candidate.cards) &&
-    Array.isArray(candidate.mailers) &&
-    Array.isArray(candidate.machines)
+    Array.isArray(candidate.trolley) &&
+    typeof candidate.trolleySpawnCooldown === 'number' &&
+    Array.isArray(candidate.inventory) &&
+    typeof candidate.maxInventory === 'number' &&
+    typeof candidate.autoFlipCooldown === 'number' &&
+    Array.isArray(candidate.perks) &&
+    candidate.upgradeLevels !== null &&
+    typeof candidate.upgradeLevels === 'object' &&
+    !Array.isArray(candidate.upgradeLevels) &&
+    typeof candidate.totalItemsFlipped === 'number' &&
+    typeof candidate.totalPaidOff === 'number' &&
+    typeof candidate.nextInstanceSeq === 'number' &&
+    Array.isArray(candidate.log)
   );
 }
 

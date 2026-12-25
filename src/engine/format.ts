@@ -68,7 +68,7 @@ export function formatCreditScore(score: number): string {
 }
 
 export function getCreditTier(score: number): CreditTier {
-  const clamped = Math.round(clampCreditScore(score));
+  const clamped = clampCreditScore(score);
   if (clamped >= 800) return 'Exceptional';
   if (clamped >= 740) return 'Very Good';
   if (clamped >= 670) return 'Good';
