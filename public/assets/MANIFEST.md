@@ -22,11 +22,14 @@ public/assets/
 
 | Asset ID | Category | Path | Dimensions (px) | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `card-starter-sham` | Cards | `public/assets/cards/starter-sham.png` | `96x60` | `placeholder` | Matte scuffed starter card, pixel chip & embossed digits |
-| `card-gold-churn` | Cards | `public/assets/cards/gold-churn.png` | `96x60` | `placeholder` | Dithered brass-gold churner card |
-| `card-platinum-shell` | Cards | `public/assets/cards/platinum-shell.png` | `96x60` | `placeholder` | Cool pewter/steel corporate card |
-| `card-obsidian-leverage` | Cards | `public/assets/cards/obsidian-leverage.png` | `96x60` | `placeholder` | Ink-black high-limit card with brass trim |
-| `card-mythic-sovereign` | Cards | `public/assets/cards/mythic-sovereign.png` | `96x60` | `placeholder` | Trillion-scale sovereign seal card |
+| `card-shamshack-credit-builder` | Cards | `public/assets/cards/shamshack-credit-builder.png` | `96x60` | `placeholder` | Matte scuffed starter card ($100 limit), pixel chip & embossed digits |
+| `card-corner-store-secured` | Cards | `public/assets/cards/corner-store-secured.png` | `96x60` | `placeholder` | Bodega Bancorp secured card ($500 limit), warm manila stripe |
+| `card-bronze-hustle-cash` | Cards | `public/assets/cards/bronze-hustle-cash.png` | `96x60` | `placeholder` | Dithered copper-bronze cashback card ($2.5K limit) |
+| `card-subprime-gold-churner` | Cards | `public/assets/cards/subprime-gold-churner.png` | `96x60` | `placeholder` | Dithered brass-gold churner card ($25K limit) |
+| `card-platinum-shell-corp` | Cards | `public/assets/cards/platinum-shell-corp.png` | `96x60` | `placeholder` | Cool pewter/steel corporate card ($500K limit) |
+| `card-obsidian-leverage-line` | Cards | `public/assets/cards/obsidian-leverage-line.png` | `96x60` | `placeholder` | Ink-black high-limit card with brass trim ($25M limit) |
+| `card-hedge-syndicate-black` | Cards | `public/assets/cards/hedge-syndicate-black.png` | `96x60` | `placeholder` | Heavy matte black syndicate line with oxblood seal ($5B limit) |
+| `card-mythic-sovereign-credit` | Cards | `public/assets/cards/mythic-sovereign-credit.png` | `96x60` | `placeholder` | Trillion-scale sovereign seal card ($2T limit) |
 | `card-mini-thumb` | Cards | `public/assets/cards/mini-thumb.png` | `64x40` | `placeholder` | Compact wallet stack card variant |
 | `mailer-preapproved` | Mailers | `public/assets/mailers/preapproved.png` | `64x48` | `placeholder` | Manila envelope with oxblood stamp |
 | `mailer-balance-transfer` | Mailers | `public/assets/mailers/balance-transfer.png` | `64x48` | `placeholder` | Perforated 0% promo slip |
