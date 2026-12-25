@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ITEM_ICON_IDS } from '../src/components/ItemIcon';
 import {
   CREDIT_CARDS,
   SHAMSHACK_CATALOG,
@@ -230,6 +231,15 @@ describe('TROLLEY_ITEMS catalog', () => {
     );
     expect(cashbackItems.length).toBeGreaterThanOrEqual(2);
     expect(iconIds.size).toBe(TROLLEY_ITEMS.length);
+
+    // Every catalog item has a dedicated 16x16 pixel sprite blueprint in ItemIcon.tsx
+    expect(ITEM_ICON_IDS).toHaveLength(TROLLEY_ITEMS.length);
+    for (const item of TROLLEY_ITEMS) {
+      expect(
+        ITEM_ICON_IDS,
+        `Missing 16x16 pixel icon in ItemIcon.tsx for ${item.id}`,
+      ).toContain(item.id);
+    }
   });
 
   it('validates numeric bounds, rarities, perk integrity, and tier coverage across all cards', () => {

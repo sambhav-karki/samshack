@@ -1697,21 +1697,21 @@ body,
   color: var(--manila-shade);
 }
 
-/* UPGRADES Drawer (2 cols x 5 rows = 10 upgrades) */
+/* UPGRADES Drawer (2 cols x 6 rows = up to 12 upgrades; fits all 11 cleanly) */
 .upgrades-drawer-grid {
   flex: 1;
-  padding: 5px;
+  padding: 4px 5px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(5, 1fr);
-  gap: 4px 6px;
+  grid-template-rows: repeat(6, 1fr);
+  gap: 3px 6px;
   overflow: hidden;
 }
 
 .upgrade-row {
   background-color: var(--receipt);
   border: 2px solid var(--ink);
-  padding: 3px 5px;
+  padding: 2px 5px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
