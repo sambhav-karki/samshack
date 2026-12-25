@@ -1,37 +1,47 @@
-# Credit Sim: ShamShack — 2D Art & Asset Manifest
+# Credit Sim: ShamShack — 2D Pixel Art & Asset Manifest
 
-Visual Direction: Tactile retro-fintech stationery & satirical banking memorabilia inspired by *Sardinky* — crisp 2D vector/illustrated cards, glossy metallic foils, loud pre-approved junk mailers, chunky desk machines, and expressive status icons.
+Visual Direction: Tactile pixel-art desktop/countertop game (*Papers, Please*, *Sardinky*, *Balatro*, *Inscryption*).
+- **Virtual Base Resolution:** `640 × 360` (16:9), integer-scaled (`2×`, `3×`, `4×`, `6×`) with `image-rendering: pixelated`.
+- **Grid Rule:** Every sprite and 9-slice frame is a strict multiple of **8 or 16 pixels** with `0px` CSS border-radius.
+- **Palette:** Warm manila (`#e3cfa6`), faded banker's green (`#2c4a3e`), bruised receipt white (`#ece4d2`), oxblood red (`#8c2626`), ink black (`#1a1618`), brass gold (`#c99738`). No pure `#000000` or `#ffffff`.
 
 ## Folder Layout
 
 ```
 public/assets/
 ├── MANIFEST.md
-├── cards/        # Credit card faceplates (16:10 aspect, SVG or 640x400 PNG)
-├── mailers/      # Junk mail envelopes & promo stamps (512x320)
-├── machines/     # Desk gadgets & automated debt contraptions (256x256)
-├── icons/        # HUD glyphs, credit gauge emblems, warning badges (64x64)
-└── sfx/          # Optional tactile micro-audio (swipe, stamp, shred, cha-ching)
+├── cards/        # Credit cards (96x60 or 64x40 pixel art PNGs)
+├── mailers/      # Manila envelopes & promo mailers (64x48)
+├── machines/     # Countertop debt contraptions (32x32 or 48x48)
+├── ui/           # 9-slice pixel frames, receipt edge, swipe slot (multiples of 8/16)
+├── icons/        # Stamps, coins, stickers, bureau pips (16x16 or 32x32)
+└── sfx/          # Optional crisp retro audio (swipe, stamp, shred, receipt print)
 ```
 
 ## Asset Inventory
 
-| Asset ID | Category | Path | Dimensions | Status | Notes |
+| Asset ID | Category | Path | Dimensions (px) | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `card-starter-sham` | Cards | `public/assets/cards/starter-sham.svg` | `640x400` | `placeholder` | Matte plastic starter card ("ShamShack Secured-ish") |
-| `card-gold-churn` | Cards | `public/assets/cards/gold-churn.svg` | `640x400` | `placeholder` | Brushed gold foil card for mid-early tier |
-| `card-platinum-shell` | Cards | `public/assets/cards/platinum-shell.svg` | `640x400` | `placeholder` | Metallic platinum corporate card |
-| `card-obsidian-leverage` | Cards | `public/assets/cards/obsidian-leverage.svg` | `640x400` | `placeholder` | Matte black high-limit card with holographic chip |
-| `card-mythic-sovereign` | Cards | `public/assets/cards/mythic-sovereign.svg` | `640x400` | `placeholder` | Iridescent trillion-scale sovereign credit line |
-| `mailer-preapproved` | Mailers | `public/assets/mailers/preapproved-envelope.svg` | `512x320` | `placeholder` | Red-stamped "PRE-APPROVED!" junk mailer |
-| `mailer-balance-transfer` | Mailers | `public/assets/mailers/balance-transfer.svg` | `512x320` | `placeholder` | Perforated 0% APR promo check mailer |
-| `machine-churn-bot` | Machines | `public/assets/machines/churn-bot.svg` | `256x256` | `placeholder` | Desk card-swiper contraption |
-| `machine-llc-printer` | Machines | `public/assets/machines/llc-printer.svg` | `256x256` | `placeholder` | Chugging dot-matrix shell company printer |
-| `machine-cdo-press` | Machines | `public/assets/machines/cdo-press.svg` | `256x256` | `placeholder` | Industrial synthetic debt press |
-| `icon-credit-gauge` | Icons | `public/assets/icons/credit-gauge.svg` | `64x64` | `placeholder` | 300–850 semicircular score dial with 670 marker |
-| `icon-shredder` | Icons | `public/assets/icons/shredder.svg` | `64x64` | `placeholder` | Mailer dismiss / shredder icon |
+| `card-starter-sham` | Cards | `public/assets/cards/starter-sham.png` | `96x60` | `placeholder` | Matte scuffed starter card, pixel chip & embossed digits |
+| `card-gold-churn` | Cards | `public/assets/cards/gold-churn.png` | `96x60` | `placeholder` | Dithered brass-gold churner card |
+| `card-platinum-shell` | Cards | `public/assets/cards/platinum-shell.png` | `96x60` | `placeholder` | Cool pewter/steel corporate card |
+| `card-obsidian-leverage` | Cards | `public/assets/cards/obsidian-leverage.png` | `96x60` | `placeholder` | Ink-black high-limit card with brass trim |
+| `card-mythic-sovereign` | Cards | `public/assets/cards/mythic-sovereign.png` | `96x60` | `placeholder` | Trillion-scale sovereign seal card |
+| `card-mini-thumb` | Cards | `public/assets/cards/mini-thumb.png` | `64x40` | `placeholder` | Compact wallet stack card variant |
+| `mailer-preapproved` | Mailers | `public/assets/mailers/preapproved.png` | `64x48` | `placeholder` | Manila envelope with oxblood stamp |
+| `mailer-balance-transfer` | Mailers | `public/assets/mailers/balance-transfer.png` | `64x48` | `placeholder` | Perforated 0% promo slip |
+| `machine-churn-bot` | Machines | `public/assets/machines/churn-bot.png` | `32x32` | `placeholder` | Mechanical desktop card swiper |
+| `machine-llc-printer` | Machines | `public/assets/machines/llc-printer.png` | `32x32` | `placeholder` | Dot-matrix shell LLC printer |
+| `machine-cdo-press` | Machines | `public/assets/machines/cdo-press.png` | `48x48` | `placeholder` | Countertop synthetic debt press |
+| `ui-swipe-terminal` | UI | `public/assets/ui/swipe-terminal.png` | `128x48` | `placeholder` | Chunky beige/brass magstripe swipe terminal |
+| `ui-9slice-manila` | UI | `public/assets/ui/9slice-manila.png` | `24x24` | `placeholder` | 8px 9-slice manila folder border (`0px` radius) |
+| `ui-9slice-receipt` | UI | `public/assets/ui/9slice-receipt.png` | `24x24` | `placeholder` | 8px 9-slice thermal receipt edge |
+| `icon-stamp-approved` | Icons | `public/assets/icons/stamp-approved.png` | `32x32` | `placeholder` | Oxblood / green ink stamp |
+| `icon-coin-brass` | Icons | `public/assets/icons/coin-brass.png` | `16x16` | `placeholder` | Cashback / cash pixel coin |
+| `icon-shredder` | Icons | `public/assets/icons/shredder.png` | `16x16` | `placeholder` | Mailer shred icon |
+| `icon-bureau-alert` | Icons | `public/assets/icons/bureau-alert.png` | `16x16` | `placeholder` | Credit bureau warning sticker |
 
 ## Status Definitions
 
-- `placeholder` — Rendered via styled CSS/inline SVG fallback until bespoke 2D art is exported.
-- `ready` — Final optimized asset exists at the declared path and is verified in the UI.
+- `placeholder` — Rendered via crisp `0px`-radius pixel-CSS fallback matching the exact virtual grid size until hand-drawn pixel PNGs are exported.
+- `ready` — Final pixel-art asset exists at the declared path and renders with `image-rendering: pixelated`.
