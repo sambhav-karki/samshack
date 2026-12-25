@@ -23,3 +23,5 @@ _None_
 | [SHAM-002](./SHAM-002.md) | Credit Cards, Trolley Items, Perks & Upgrades Catalog | `content-designer` | `feature/SHAM-002-items-cards-perks-catalog` | `SHAM-001` |
 | [SHAM-003](./SHAM-003.md) | 640x360 Pixel-Art Trolley Desk, Isolated CardSprite & Drawers UI | `ui-animator` | `feature/SHAM-003-trolley-card-pixel-ui` | `SHAM-001`, `SHAM-002` |
 | [SHAM-004](./SHAM-004.md) | PM Board Alignment & End-to-End QA Verification | `ticket-pm-qa` | `feature/SHAM-004-qa-board-verification` | `SHAM-001`, `SHAM-002`, `SHAM-003` |
+| [SHAM-005](./SHAM-005.md) | Billing-Cycle Credit Score Rebalance (Balance Scale & Luck) | `engine-architect` | `feature/SHAM-005-billing-cycle-cs-rebalance` | `SHAM-001` |
+| [SHAM-006](./SHAM-006.md) | Billing Cycle HUD Countdown, 3s Fading CS Delta Pop & Statement Stamp | `ui-animator` | `feature/SHAM-006-statement-hud-feedback` | `SHAM-003`, `SHAM-005` |
