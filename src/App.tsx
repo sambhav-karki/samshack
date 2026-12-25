@@ -4,6 +4,7 @@ import { DeskDrawers, type DrawerTab } from './components/DeskDrawers';
 import { FlipTray } from './components/FlipTray';
 import { PayTerminal } from './components/PayTerminal';
 import { ReceiptHud } from './components/ReceiptHud';
+import { StatementStamp } from './components/StatementStamp';
 import { TrolleyTray } from './components/TrolleyTray';
 import { SHAMSHACK_CATALOG } from './data';
 import { formatCreditScore, formatCurrency } from './engine/format';
@@ -32,6 +33,7 @@ import {
 type DeskTab = 'DESK' | DrawerTab;
 
 const DESK_TABS: readonly DeskTab[] = ['DESK', 'CARDS', 'UPGRADES', 'PERKS'];
+const BILLING_CYCLE_PIP_COUNT = 8;
 
 function computeIntegerScale(): number {
   if (typeof window === 'undefined') {
@@ -62,6 +64,11 @@ export function App() {
   const [state, setState] = useState<GameState>(loadInitialRun);
   const [activeTab, setActiveTab] = useState<DeskTab>('DESK');
   const [paused, setPaused] = useState<boolean>(false);
+  // Track the highest closed cycle present at mount so reloading a saved game
+  // never flashes an old statement stamp or CS delta pop.
+  const [statementBaselineCycle, setStatementBaselineCycle] = useState<number>(
+    () => state.lastStatementSummary?.cycleNumber ?? 0,
+  );
 
   const stateRef = useRef<GameState>(state);
   stateRef.current = state;
@@ -181,6 +188,7 @@ export function App() {
     const freshState = createInitialState(freshSeed, SHAMSHACK_CATALOG);
     saveGame(freshState);
     setState(freshState);
+    setStatementBaselineCycle(0);
     setPaused(false);
     setActiveTab('DESK');
   }, []);
@@ -208,6 +216,21 @@ export function App() {
     return count;
   }, [state.cards, stats.creditScore]);
 
+  const activeStatementSummary =
+    state.lastStatementSummary !== null &&
+    state.lastStatementSummary.cycleNumber > statementBaselineCycle
+      ? state.lastStatementSummary
+      : null;
+
+  const filledCyclePips = Math.max(
+    0,
+    Math.min(
+      BILLING_CYCLE_PIP_COUNT,
+      Math.round(stats.billingCycleProgress * BILLING_CYCLE_PIP_COUNT),
+    ),
+  );
+  const cycleRemainingSeconds = Math.ceil(stats.billingCycleRemaining);
+
   return (
     <div className="viewport-letterbox">
       <div
@@ -220,6 +243,35 @@ export function App() {
             <span className="brand-plaque">SHAMSHACK</span>
             <span className="clock-tag">
               {formatRunClock(stats.elapsedSeconds)}
+            </span>
+          </div>
+
+          <div
+            className="cycle-meter"
+            title={`Billing Cycle ${stats.billingCycleNumber}: ${cycleRemainingSeconds}s until Credit Bureau statement close`}
+            aria-label={`Billing Cycle ${stats.billingCycleNumber}, ${cycleRemainingSeconds} seconds remaining`}
+          >
+            <span className="cycle-meter-label">
+              CYCLE {stats.billingCycleNumber}
+            </span>
+            <span className="cycle-pip-track" aria-hidden="true">
+              {Array.from({ length: BILLING_CYCLE_PIP_COUNT }, (_, idx) => (
+                <span
+                  key={idx}
+                  className={`cycle-pip ${
+                    idx < filledCyclePips
+                      ? `cycle-pip--filled cycle-pip--${stats.utilizationZone}`
+                      : 'cycle-pip--empty'
+                  }`}
+                />
+              ))}
+            </span>
+            <span
+              className={`cycle-meter-sec${
+                cycleRemainingSeconds <= 5 ? ' cycle-meter-sec--soon' : ''
+              }`}
+            >
+              {cycleRemainingSeconds}s
             </span>
           </div>
 
@@ -298,8 +350,20 @@ export function App() {
           </div>
 
           {/* Right 164px column: Always-visible Thermal Receipt & Credit Bureau */}
-          <ReceiptHud stats={stats} log={state.log} />
+          <ReceiptHud
+            stats={stats}
+            log={state.log}
+            lastStatementSummary={activeStatementSummary}
+          />
         </main>
+
+        {/* Non-blocking Pixel-Art Statement Stamp Pop-up on Billing Cycle Close */}
+        {activeStatementSummary !== null && (
+          <StatementStamp
+            key={`stmt-${activeStatementSummary.cycleNumber}`}
+            summary={activeStatementSummary}
+          />
+        )}
 
         {/* Bottom edge manila folder tabs (22px) */}
         <footer className="folder-bar">
