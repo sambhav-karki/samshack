@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import {
   formatCreditScore,
   formatCurrency,
@@ -11,12 +12,18 @@ import {
   type ActivityLogEntry,
   type CreditTier,
   type GameStats,
+  type StatementSummary,
   type UtilizationZone,
 } from '../engine/types';
+import {
+  csDeltaPopVariants,
+  pixelTransformTemplate,
+} from '../styles/animations';
 
 export interface ReceiptHudProps {
   stats: GameStats;
   log: readonly ActivityLogEntry[];
+  lastStatementSummary: StatementSummary | null;
 }
 
 const ZONE_META: Record<
@@ -54,15 +61,22 @@ function getTierShortLabel(tier: CreditTier): string {
   }
 }
 
-function formatCsRate(rate: number): string {
-  if (Math.abs(rate) < 0.005) {
-    return '0.0/s';
+function formatProjectedDelta(projected: number): string {
+  const rounded = Math.round(projected);
+  if (rounded > 0) {
+    return `EST +${rounded}`;
   }
-  const sign = rate > 0 ? '+' : '';
-  return `${sign}${rate.toFixed(1)}/s`;
+  if (rounded < 0) {
+    return `EST ${rounded}`;
+  }
+  return 'EST 0';
 }
 
-export function ReceiptHud({ stats, log }: ReceiptHudProps) {
+export function ReceiptHud({
+  stats,
+  log,
+  lastStatementSummary,
+}: ReceiptHudProps) {
   const zone = ZONE_META[stats.utilizationZone];
   const debtBarPct =
     stats.totalDebt > 0
@@ -88,6 +102,9 @@ export function ReceiptHud({ stats, log }: ReceiptHudProps) {
 
   const recentLog = log.slice(-2);
   const meetsScoreWin = stats.creditScore >= MIN_WIN_CREDIT_SCORE;
+  const projectedRounded = Math.round(stats.projectedBaseDelta);
+  const showDeltaPop =
+    lastStatementSummary !== null && lastStatementSummary.finalDelta !== 0;
 
   return (
     <aside className="receipt-zone" aria-label="Ledger Receipt and Credit Bureau">
@@ -165,20 +182,50 @@ export function ReceiptHud({ stats, log }: ReceiptHudProps) {
         </div>
 
         <div className="bureau-score-row">
-          <span className="bureau-score-num">
-            {formatCreditScore(stats.creditScore)}
-          </span>
-          <span
-            className={`bureau-rate ${
-              stats.csRatePerSecond > 0.005
-                ? 'bureau-rate--up'
-                : stats.csRatePerSecond < -0.005
-                  ? 'bureau-rate--down'
-                  : 'bureau-rate--flat'
-            }`}
+          <div className="bureau-score-main">
+            <span className="bureau-score-num">
+              {formatCreditScore(stats.creditScore)}
+            </span>
+            {showDeltaPop && (
+              <motion.span
+                key={`cs-delta-${lastStatementSummary.cycleNumber}`}
+                className={`bureau-delta-pop ${
+                  lastStatementSummary.finalDelta > 0
+                    ? 'bureau-delta-pop--up'
+                    : 'bureau-delta-pop--down'
+                }`}
+                variants={csDeltaPopVariants}
+                initial="hidden"
+                animate="visible"
+                transformTemplate={pixelTransformTemplate}
+                aria-live="polite"
+              >
+                {lastStatementSummary.finalDelta > 0
+                  ? `+${lastStatementSummary.finalDelta}`
+                  : `${lastStatementSummary.finalDelta}`}
+              </motion.span>
+            )}
+          </div>
+
+          <div
+            className="bureau-cycle-meta"
+            title={`Estimated base Credit Score change at cycle close (Scale ${stats.balanceScale.toFixed(2)}x, before Luck roll)`}
           >
-            {formatCsRate(stats.csRatePerSecond)}
-          </span>
+            <span
+              className={`bureau-est ${
+                projectedRounded > 0
+                  ? 'bureau-est--up'
+                  : projectedRounded < 0
+                    ? 'bureau-est--down'
+                    : 'bureau-est--flat'
+              }`}
+            >
+              {formatProjectedDelta(stats.projectedBaseDelta)}
+            </span>
+            <span className="bureau-scale-tag">
+              SCALE {stats.balanceScale.toFixed(2)}x
+            </span>
+          </div>
         </div>
 
         <div
@@ -205,7 +252,7 @@ export function ReceiptHud({ stats, log }: ReceiptHudProps) {
         <div className="bureau-scale-row">
           <span>{CREDIT_SCORE_MIN}</span>
           <span className={meetsScoreWin ? 'bureau-670--ok' : 'bureau-670--need'}>
-            670+ GOOD
+            MIN {MIN_WIN_CREDIT_SCORE}
           </span>
           <span>{CREDIT_SCORE_MAX}</span>
         </div>
