@@ -4,7 +4,7 @@ import {
   type SavePayload,
 } from '../engine/types';
 
-export const SAVE_STORAGE_KEY = 'shamshack_save_v2';
+export const SAVE_STORAGE_KEY = 'shamshack_save_v3';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -39,6 +39,16 @@ export function isValidGameState(value: unknown): value is GameState {
     typeof candidate.creditScore === 'number' &&
     typeof candidate.baseSellPower === 'number' &&
     typeof candidate.elapsedSeconds === 'number' &&
+    typeof candidate.billingCycleNumber === 'number' &&
+    Number.isFinite(candidate.billingCycleNumber) &&
+    candidate.billingCycleNumber >= 1 &&
+    typeof candidate.billingCycleElapsed === 'number' &&
+    Number.isFinite(candidate.billingCycleElapsed) &&
+    candidate.billingCycleElapsed >= 0 &&
+    (candidate.lastStatementSummary === null ||
+      (typeof candidate.lastStatementSummary === 'object' &&
+        candidate.lastStatementSummary !== null &&
+        !Array.isArray(candidate.lastStatementSummary))) &&
     typeof candidate.peakDebt === 'number' &&
     typeof candidate.activeCardId === 'string' &&
     Array.isArray(candidate.cards) &&

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHAMSHACK_CATALOG } from '../src/data';
 import {
+  BILLING_CYCLE_SECONDS,
   buyTrolleyItem,
   buyUpgrade,
   computeStats,
@@ -142,18 +143,55 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
     expect(sweetStats.utilization).toBeGreaterThanOrEqual(0.01);
     expect(sweetStats.utilization).toBeLessThanOrEqual(0.14);
     expect(sweetStats.utilizationZone).toBe('sweetspot');
-    expect(sweetStats.csRatePerSecond).toBeGreaterThan(0);
+    expect(sweetStats.csRatePerSecond).toBe(0);
+    expect(sweetStats.projectedBaseDelta).toBeGreaterThan(0);
 
-    // 5. Tick game forward while inside sweet spot -> Credit Score climbs smoothly to >= 360
-    const scoreBeforeClimb = computeStats(state).creditScore;
-    let climbSeconds = 0;
-    while (computeStats(state).creditScore < 360 && climbSeconds < 120) {
-      state = advanceRun(state, 1.0);
-      climbSeconds += 1;
+    // 5. Verify CS does NOT change mid-cycle, then climbs on billing-cycle statement closes!
+    const scoreBeforeCycle = computeStats(state).creditScore;
+    const cycleBefore = state.billingCycleNumber;
+    const remainingToClose = computeStats(state).billingCycleRemaining;
+    if (remainingToClose > 0.5) {
+      state = advanceRun(state, remainingToClose - 0.5, 0.25);
+      expect(computeStats(state).creditScore).toBe(scoreBeforeCycle);
+      expect(state.billingCycleNumber).toBe(cycleBefore);
+    }
+
+    // Advance past the statement close
+    state = advanceRun(state, 1.0, 0.25);
+    expect(state.billingCycleNumber).toBeGreaterThan(cycleBefore);
+    expect(state.lastStatementSummary).not.toBeNull();
+    expect(computeStats(state).creditScore).toBeGreaterThan(scoreBeforeCycle);
+
+    // Climb across billing cycles (actively maintaining sweet-spot debt + buying limit/CS upgrades) until CS >= 360
+    let guardCycles = 0;
+    while (computeStats(state).creditScore < 360 && guardCycles < 25) {
+      // Flip & maintain sweet-spot utilization and invest in limit/CS upgrades when affordable
+      const curStats = computeStats(state);
+      if (state.cash >= 45 && (state.upgradeLevels['bureau-dispute-auto-dialer'] ?? 0) < 3) {
+        state = buyUpgrade(state, 'bureau-dispute-auto-dialer', SHAMSHACK_CATALOG);
+      }
+      if (state.cash >= 40 && (state.upgradeLevels['credit-limit-hotline'] ?? 0) < 3) {
+        state = buyUpgrade(state, 'credit-limit-hotline', SHAMSHACK_CATALOG);
+      }
+      if (curStats.utilization < 0.05) {
+        const active = state.cards.find((c) => c.id === state.activeCardId)!;
+        const candidate = state.trolley.find(
+          (item) => item.baseValue > 0 && item.cost <= active.creditLimit - active.balance,
+        );
+        if (candidate) {
+          state = buyTrolleyItem(state, candidate.instanceId);
+          state = sellAllFlipItems(state);
+        }
+      }
+      if (computeStats(state).utilization > 0.14) {
+        state = payCard(state, state.activeCardId, 'sweetspot');
+      }
+      state = advanceRun(state, BILLING_CYCLE_SECONDS, 0.25);
+      guardCycles += 1;
     }
 
     const postClimbStats = computeStats(state);
-    expect(postClimbStats.creditScore).toBeGreaterThan(scoreBeforeClimb);
+    expect(postClimbStats.creditScore).toBeGreaterThan(scoreBeforeCycle);
     expect(postClimbStats.creditScore).toBeGreaterThanOrEqual(360);
 
     // Unlock Corner Store Secured (CS 360, $500 limit)
@@ -251,31 +289,36 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
   it('verifies Pay Card MIN & CUSTOM modes, utilization brackets, and $1T + >= 670 win gate end-to-end', () => {
     let state = createInitialState(777, SHAMSHACK_CATALOG);
 
-    // Put $40 debt on the $100 starter card (40% utilization -> high/hurt zone)
+    // Put $40 debt on the $100 starter card (40% utilization -> warning zone)
     state = {
       ...state,
       cash: 100,
       creditScore: 400,
-      cards: [{ ...state.cards[0], balance: 40, apr: 0 }],
+      cards: [{ ...state.cards[0], balance: 40, apr: 0, billingCycleSeconds: 999 }],
     };
-    const highStats = computeStats(state);
-    expect(highStats.utilizationZone).toBe('high');
-    expect(highStats.csRatePerSecond).toBeLessThan(0);
+    const warningStats = computeStats(state);
+    expect(warningStats.utilizationZone).toBe('warning');
+    expect(warningStats.csRatePerSecond).toBe(0);
+    expect(warningStats.projectedBaseDelta).toBeLessThan(0);
 
-    // Tick 2s at 40% util -> CS drops
-    const afterHighTick = advanceRun(state, 2.0);
-    expect(afterHighTick.creditScore).toBeLessThan(400);
+    // Tick 2s mid-cycle at 40% util -> CS unchanged!
+    const afterMidCycle = advanceRun(state, 2.0);
+    expect(afterMidCycle.creditScore).toBe(400);
+
+    // Tick full 30s billing cycle at 40% util -> CS drops on statement close!
+    const afterWarningCycle = advanceRun(state, BILLING_CYCLE_SECONDS);
+    expect(afterWarningCycle.creditScore).toBeLessThan(400);
 
     // Pay MIN ($5 floor on 5% of $40) -> balance drops to $35
     const afterMin = payCard(state, state.activeCardId, 'min');
     expect(afterMin.cards[0].balance).toBe(35);
     expect(afterMin.cash).toBe(95);
 
-    // Pay CUSTOM $35 -> balance drops to $0 (stagnant zone)
+    // Pay CUSTOM $35 -> balance drops to $0 (inactive zone)
     const afterCustom = payCard(afterMin, afterMin.activeCardId, 'custom', 35);
     expect(afterCustom.cards[0].balance).toBe(0);
-    expect(computeStats(afterCustom).utilizationZone).toBe('stagnant');
-    expect(advanceRun(afterCustom, 2.0).creditScore).toBeLessThan(400);
+    expect(computeStats(afterCustom).utilizationZone).toBe('inactive');
+    expect(advanceRun(afterCustom, BILLING_CYCLE_SECONDS).creditScore).toBeLessThan(400);
 
     // End-game win gate: unlock Mythic Sovereign Credit ($2T limit) & expand limit via Sovereign Credit Lobbyist
     // so $1T debt sits in the healthy (< 30%) utilization zone without CS decay on tick.

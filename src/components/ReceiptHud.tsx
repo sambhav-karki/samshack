@@ -23,11 +23,11 @@ const ZONE_META: Record<
   UtilizationZone,
   { label: string; className: string }
 > = {
-  stagnant: { label: 'STAGNANT 0%', className: 'util-stamp--stagnant' },
+  inactive: { label: 'INACTIVE 0%', className: 'util-stamp--stagnant' },
   sweetspot: { label: 'SWEET 1-14%', className: 'util-stamp--sweet' },
   healthy: { label: 'OK 15-29%', className: 'util-stamp--healthy' },
-  high: { label: 'HURT 30%+', className: 'util-stamp--high' },
-  critical: { label: 'CRIT 60%+', className: 'util-stamp--critical' },
+  warning: { label: 'WARN 30-74%', className: 'util-stamp--high' },
+  danger: { label: 'DANGER 75%+', className: 'util-stamp--critical' },
 };
 
 function getTierBadgeClass(tier: CreditTier): string {

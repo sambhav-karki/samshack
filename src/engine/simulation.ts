@@ -1,11 +1,13 @@
 import {
   clampCreditScore,
+  formatCreditScore,
   formatCurrency,
   getCreditTier,
   isWinConditionMet,
 } from './format';
 import { hashSeed, SeededRng } from './rng';
 import {
+  BILLING_CYCLE_SECONDS,
   DEFAULT_MAX_INVENTORY,
   DEFAULT_STARTING_CASH,
   DEFAULT_STARTING_CREDIT_SCORE,
@@ -26,6 +28,7 @@ import {
   type PerkEffect,
   type PerkKind,
   type PerkStack,
+  type StatementSummary,
   type TrolleyItemInstance,
   type TrolleyItemTemplate,
   type UpgradeTemplate,
@@ -41,8 +44,6 @@ const EPS = 1e-9;
 
 // APR is scaled to real-time gameplay seconds (1 game year ~= 3600s) so interest is meaningful without punishing early runs.
 const GAME_SECONDS_PER_APR_YEAR = 3600;
-const ON_TIME_CYCLE_CS_BONUS = 2;
-const DELINQUENT_CYCLE_CS_PENALTY = 15;
 const SWEETSPOT_TARGET_UTILIZATION = 0.08;
 
 const RARITY_BASE_WEIGHTS: Record<ItemRarity, number> = {
@@ -337,38 +338,120 @@ function applyPerkEffect(
   };
 }
 
-function computeUtilizationZoneAndRate(
+export interface UtilizationBracketInfo {
+  zone: UtilizationZone;
+  baseDelta: number;
+  reason: string;
+}
+
+export function getUtilizationBracket(
   utilization: number,
-  creditScore: number,
-  csMultiplier: number,
-): { zone: UtilizationZone; csRatePerSecond: number } {
-  if (utilization < 0.01 - EPS) {
+  totalDebt: number,
+): UtilizationBracketInfo {
+  const safeDebt = Math.max(0, finiteOrZero(totalDebt));
+  const safeUtil = Math.max(0, finiteOrZero(utilization));
+
+  if (safeDebt <= EPS || safeUtil < 0.01 - EPS) {
     return {
-      zone: 'stagnant',
-      csRatePerSecond: creditScore > 250 ? -0.08 : 0,
+      zone: 'inactive',
+      baseDelta: -2,
+      reason: '0% Inactive',
     };
   }
-  if (utilization <= 0.14 + EPS) {
+  if (safeUtil < 0.15 - EPS) {
     return {
       zone: 'sweetspot',
-      csRatePerSecond: 1.8 * csMultiplier,
+      baseDelta: 6,
+      reason: '1-14% Sweet Spot',
     };
   }
-  if (utilization < 0.3 - EPS) {
+  if (safeUtil < 0.3 - EPS) {
     return {
       zone: 'healthy',
-      csRatePerSecond: 0.55 * csMultiplier,
+      baseDelta: 3,
+      reason: '15-29% Healthy',
     };
   }
-  if (utilization < 0.6 - EPS) {
+  if (safeUtil < 0.75 - EPS) {
     return {
-      zone: 'high',
-      csRatePerSecond: -1.2,
+      zone: 'warning',
+      baseDelta: -5,
+      reason: '30-74% Warning',
     };
   }
   return {
-    zone: 'critical',
-    csRatePerSecond: utilization > 1.0 + EPS ? -5.0 : -3.0,
+    zone: 'danger',
+    baseDelta: -12,
+    reason: '75%+ Danger',
+  };
+}
+
+export function computeBalanceScale(totalDebt: number): number {
+  const safeDebt = Math.max(0, finiteOrZero(totalDebt));
+  return Math.max(0.35, Math.log10(Math.max(10, safeDebt)) - 1);
+}
+
+export function computeStatementLuckChance(luck: number): number {
+  const safeLuck = Math.max(0.1, finiteOrZero(luck));
+  const rawChance = 0.15 + Math.max(0, safeLuck - 1) * 0.2;
+  return Math.max(0.05, Math.min(0.85, rawChance));
+}
+
+export function evaluateStatementClose(
+  state: GameState,
+  rng: SeededRng,
+  closedAtSeconds = state.elapsedSeconds,
+): StatementSummary {
+  const stats = computeStats(state);
+  const { zone, baseDelta, reason } = getUtilizationBracket(
+    stats.utilization,
+    stats.totalDebt,
+  );
+  const balanceScale = computeBalanceScale(stats.totalDebt);
+  const luckChance = computeStatementLuckChance(stats.luck);
+  const luckTriggered = rng.chance(luckChance);
+
+  let luckMultiplier = 1.0;
+  if (luckTriggered) {
+    const luckFactor = Math.min(1, Math.max(0, (Math.max(1, stats.luck) - 1) / 4));
+    const roll = rng.next();
+    const t = Math.min(1, Math.max(0, 0.65 * luckFactor + 0.35 * roll));
+    if (baseDelta > 0) {
+      luckMultiplier = Math.min(
+        2.0,
+        Math.max(1.25, Math.round((1.25 + t * 0.75) * 100) / 100),
+      );
+    } else {
+      luckMultiplier = Math.min(
+        0.85,
+        Math.max(0.5, Math.round((0.85 - t * 0.35) * 100) / 100),
+      );
+    }
+  }
+
+  const rawDelta =
+    baseDelta > 0
+      ? baseDelta * balanceScale * stats.csMultiplier * luckMultiplier
+      : baseDelta * balanceScale * luckMultiplier;
+  const roundedDelta = Math.round(rawDelta);
+  const previousScore = clampCreditScore(state.creditScore);
+  const newScore = clampCreditScore(previousScore + roundedDelta);
+  const delta = newScore - previousScore;
+  const finalDelta = delta === 0 ? 0 : delta;
+
+  return {
+    cycleNumber: Math.max(1, Math.floor(finiteOrZero(state.billingCycleNumber) || 1)),
+    utilization: stats.utilization,
+    utilizationZone: zone,
+    balanceScale,
+    luckTriggered,
+    luckMultiplier,
+    baseDelta,
+    finalDelta,
+    previousScore,
+    newScore,
+    reason,
+    closedAtSeconds: Math.max(0, finiteOrZero(closedAtSeconds)),
   };
 }
 
@@ -537,6 +620,9 @@ export function createInitialState(
     creditScore: DEFAULT_STARTING_CREDIT_SCORE,
     baseSellPower: DEFAULT_STARTING_SELL_POWER,
     elapsedSeconds: 0,
+    billingCycleNumber: 1,
+    billingCycleElapsed: 0,
+    lastStatementSummary: null,
     peakDebt: 0,
     activeCardId: starterCard.id,
     cards: [starterCard],
@@ -593,10 +679,31 @@ export function computeStats(state: GameState): GameStats {
   );
   const autoFlipRate = Math.max(0, sumPerkKind(state.perks, 'auto_flipper'));
 
-  const { zone, csRatePerSecond } = computeUtilizationZoneAndRate(
-    utilization,
-    creditScore,
-    csMultiplier,
+  const { zone, baseDelta } = getUtilizationBracket(utilization, totalDebt);
+  const balanceScale = computeBalanceScale(totalDebt);
+  const rawProjected =
+    baseDelta > 0
+      ? baseDelta * balanceScale * csMultiplier
+      : baseDelta * balanceScale;
+  const roundedProjected = Math.round(rawProjected);
+  const projectedBaseDelta = roundedProjected === 0 ? 0 : roundedProjected;
+
+  const billingCycleNumber = Math.max(
+    1,
+    Math.floor(finiteOrZero(state.billingCycleNumber) || 1),
+  );
+  const billingCycleElapsed = Math.max(
+    0,
+    finiteOrZero(state.billingCycleElapsed),
+  );
+  const billingCycleDuration = BILLING_CYCLE_SECONDS;
+  const billingCycleRemaining = Math.max(
+    0,
+    billingCycleDuration - billingCycleElapsed,
+  );
+  const billingCycleProgress = Math.max(
+    0,
+    Math.min(1, billingCycleElapsed / billingCycleDuration),
   );
 
   const peakDebt = Math.max(finiteOrZero(state.peakDebt), totalDebt);
@@ -612,7 +719,14 @@ export function computeStats(state: GameState): GameStats {
     utilizationZone: zone,
     creditScore,
     creditTier,
-    csRatePerSecond,
+    csRatePerSecond: 0,
+    billingCycleNumber,
+    billingCycleElapsed,
+    billingCycleDuration,
+    billingCycleRemaining,
+    billingCycleProgress,
+    balanceScale,
+    projectedBaseDelta,
     cash: Math.max(0, finiteOrZero(state.cash)),
     sellPower,
     perkFlipMultiplier,
@@ -1090,9 +1204,6 @@ export function tickGame(
             balance = Math.max(0, roundCents(balance - minDue));
             totalPaidOff = roundCents(totalPaidOff + minDue);
             delinquentCycles = 0;
-            creditScore = clampCreditScore(
-              creditScore + ON_TIME_CYCLE_CS_BONUS * initialStats.csMultiplier,
-            );
             log = appendLog(
               log,
               nextElapsed,
@@ -1102,13 +1213,10 @@ export function tickGame(
             );
           } else {
             delinquentCycles += 1;
-            creditScore = clampCreditScore(
-              creditScore - DELINQUENT_CYCLE_CS_PENALTY,
-            );
             log = appendLog(
               log,
               nextElapsed,
-              `Missed minimum payment on ${card.shortName}! -${DELINQUENT_CYCLE_CS_PENALTY} CS.`,
+              `Missed minimum payment on ${card.shortName}!`,
               'danger',
               nextInstanceSeq,
             );
@@ -1125,23 +1233,60 @@ export function tickGame(
     };
   });
 
-  // 4. Apply utilization-driven Credit Score delta
+  // 4. Advance global Billing Cycle timer & close statement on 30s cadence
   let totalDebt = 0;
-  let totalCreditLimit = 0;
   for (const card of nextCards) {
     totalDebt += Math.max(0, finiteOrZero(card.balance));
-    if (card.active) {
-      totalCreditLimit += Math.max(0, finiteOrZero(card.creditLimit));
-    }
   }
-  const utilization =
-    totalCreditLimit > 0 ? finiteOrZero(totalDebt / totalCreditLimit) : 0;
-  const { csRatePerSecond } = computeUtilizationZoneAndRate(
-    utilization,
-    creditScore,
-    initialStats.csMultiplier,
-  );
-  creditScore = clampCreditScore(creditScore + csRatePerSecond * clampedDt);
+
+  let billingCycleNumber = state.billingCycleNumber;
+  let billingCycleElapsed = state.billingCycleElapsed + clampedDt;
+  let lastStatementSummary = state.lastStatementSummary;
+
+  while (billingCycleElapsed >= BILLING_CYCLE_SECONDS - EPS) {
+    billingCycleElapsed = Math.max(
+      0,
+      billingCycleElapsed - BILLING_CYCLE_SECONDS,
+    );
+
+    const statementSnapshot: GameState = {
+      ...state,
+      cash,
+      creditScore,
+      elapsedSeconds: nextElapsed,
+      billingCycleNumber,
+      billingCycleElapsed,
+      cards: nextCards,
+    };
+    const summary = evaluateStatementClose(
+      statementSnapshot,
+      rng,
+      nextElapsed,
+    );
+    creditScore = summary.newScore;
+    lastStatementSummary = summary;
+    billingCycleNumber += 1;
+
+    const deltaSign = summary.finalDelta > 0 ? '+' : '';
+    const luckTag = summary.luckTriggered
+      ? ` [LUCKY ${summary.luckMultiplier.toFixed(2)}x]`
+      : '';
+    const tone: ActivityLogEntry['tone'] =
+      summary.finalDelta > 0
+        ? 'positive'
+        : summary.finalDelta < 0
+          ? summary.utilizationZone === 'danger'
+            ? 'danger'
+            : 'warning'
+          : 'neutral';
+    log = appendLog(
+      log,
+      nextElapsed,
+      `Stmt #${summary.cycleNumber}: ${summary.reason} (${deltaSign}${summary.finalDelta} CS -> ${formatCreditScore(summary.newScore)})${luckTag}.`,
+      tone,
+      nextInstanceSeq + summary.cycleNumber,
+    );
+  }
 
   // 5. Run Auto-Flipper if unlocked
   let nextInventory = state.inventory;
@@ -1195,6 +1340,9 @@ export function tickGame(
     cash,
     creditScore,
     elapsedSeconds: nextElapsed,
+    billingCycleNumber,
+    billingCycleElapsed,
+    lastStatementSummary,
     peakDebt,
     cards: nextCards,
     trolley: nextTrolley,
