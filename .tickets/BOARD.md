@@ -25,3 +25,7 @@ _None_
 | [SHAM-004](./SHAM-004.md) | PM Board Alignment & End-to-End QA Verification | `ticket-pm-qa` | `feature/SHAM-004-qa-board-verification` | `SHAM-001`, `SHAM-002`, `SHAM-003` |
 | [SHAM-005](./SHAM-005.md) | Billing-Cycle Credit Score Rebalance (Balance Scale & Luck) | `engine-architect` | `feature/SHAM-005-billing-cycle-cs-rebalance` | `SHAM-001` |
 | [SHAM-006](./SHAM-006.md) | Billing Cycle HUD Countdown, 3s Fading CS Delta Pop & Statement Stamp | `ui-animator` | `feature/SHAM-006-statement-hud-feedback` | `SHAM-003`, `SHAM-005` |
+| [SHAM-007](./SHAM-007.md) | Resale Depreciation, Per-Card Autopay & Fees, 5-Cycle Inflation, and Bankruptcy Engine | `engine-architect` | `feature/SHAM-007-depreciation-autopay-inflation-engine` | `SHAM-001`, `SHAM-005` |
+| [SHAM-008](./SHAM-008.md) | Depreciating Trolley Item Catalog, Scaling Card Fees & Cashback Perks | `content-designer` | `feature/SHAM-008-depreciation-catalog-fees` | `SHAM-002`, `SHAM-007` |
+| [SHAM-009](./SHAM-009.md) | 16x16 Pixel ItemIcon Sprites, Resale Color-Coding, Autopay Controls, Inflation HUD & BANKRUPT Modal | `ui-animator` | `feature/SHAM-009-item-icons-autopay-bankrupt-ui` | `SHAM-003`, `SHAM-006`, `SHAM-007`, `SHAM-008` |
+| [SHAM-010](./SHAM-010.md) | QA Audit & Board Sign-Off for Roguelike Systems (SHAM-007 through SHAM-009) | `ticket-pm-qa` | `feature/SHAM-010-qa-and-board-update` | `SHAM-007`, `SHAM-008`, `SHAM-009` |

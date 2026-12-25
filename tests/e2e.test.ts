@@ -4,8 +4,10 @@ import {
   BILLING_CYCLE_SECONDS,
   buyTrolleyItem,
   buyUpgrade,
+  computeInflationMultiplier,
   computeStats,
   createInitialState,
+  getCardMinimumPayment,
   getItemFlipCash,
   MIN_WIN_CREDIT_SCORE,
   payCard,
@@ -13,6 +15,7 @@ import {
   sellFlipItem,
   setActiveCard,
   tickGame,
+  toggleCardAutopay,
   unlockCard,
   WIN_DEBT_TARGET,
   type GameState,
@@ -404,5 +407,59 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
     expect(wonState.status).toBe('won');
     expect(computeStats(wonState).totalDebt).toBeGreaterThanOrEqual(WIN_DEBT_TARGET);
     expect(computeStats(wonState).creditScore).toBeGreaterThanOrEqual(MIN_WIN_CREDIT_SCORE);
+  });
+
+  it('verifies SHAM-007..009 roguelike systems end-to-end: autopay toggle, cycle fee before util lock, 5-cycle inflation, and bankruptcy', () => {
+    // 1. Per-card autopay toggle + cycle fee added before utilization lock + missed payment penalty
+    let state = createInitialState(1010, SHAMSHACK_CATALOG);
+    expect(state.cards[0].autopayMin).toBe(true);
+    expect(state.cards[0].cycleFee).toBe(2);
+    expect(getCardMinimumPayment({ ...state.cards[0], balance: 50 })).toBe(5);
+
+    state = toggleCardAutopay(state, state.cards[0].id);
+    expect(state.cards[0].autopayMin).toBe(false);
+
+    // Carried balance ($10) with autopay OFF and $0 paid this cycle -> cycleFee ($2) + lateFee ($15) + -25 CS penalty
+    state = {
+      ...state,
+      creditScore: 400,
+      cash: 50,
+      cards: [{ ...state.cards[0], balance: 10, apr: 0 }],
+    };
+    const afterMissedCycle = advanceRun(state, BILLING_CYCLE_SECONDS, 0.25);
+    expect(afterMissedCycle.cards[0].balance).toBe(27); // 10 + 2 cycleFee + 15 lateFee
+    expect(afterMissedCycle.lastStatementSummary?.cycleFeesCharged).toBe(2);
+    expect(afterMissedCycle.lastStatementSummary?.missedPayments).toBe(1);
+    expect(afterMissedCycle.lastStatementSummary?.lateFeesCharged).toBe(15);
+    expect(afterMissedCycle.lastStatementSummary?.missedPaymentPenalty).toBe(25);
+    expect(afterMissedCycle.creditScore).toBeLessThan(380);
+
+    // 2. 5-Cycle inflation activates at Cycle 6 (1.2x) and scales newly spawned catalog items
+    const cycle6Base: GameState = {
+      ...createInitialState(1011, SHAMSHACK_CATALOG),
+      billingCycleNumber: 6,
+      trolley: [],
+      trolleySpawnCooldown: 0.05,
+    };
+    expect(computeInflationMultiplier(6)).toBe(1.2);
+    expect(computeStats(cycle6Base).inflationMultiplier).toBe(1.2);
+    const afterInflSpawn = tickGame(cycle6Base, 0.1, SHAMSHACK_CATALOG);
+    expect(afterInflSpawn.trolley).toHaveLength(1);
+    const spawned = afterInflSpawn.trolley[0];
+    const template = SHAMSHACK_CATALOG.items.find(
+      (item) => item.id === spawned.templateId,
+    )!;
+    expect(spawned.cost).toBe(Math.max(1, Math.round(template.cost * 1.2)));
+
+    // 3. Bankruptcy triggers status = 'lost' with bankruptReason when out of cash, maxed credit, and empty Flip Tray
+    const bankruptReady: GameState = {
+      ...createInitialState(1012, SHAMSHACK_CATALOG),
+      cash: 0,
+      inventory: [],
+      cards: [{ ...createInitialState(1012, SHAMSHACK_CATALOG).cards[0], balance: 100, creditLimit: 100, apr: 0 }],
+    };
+    const lostState = tickGame(bankruptReady, 0.1, SHAMSHACK_CATALOG);
+    expect(lostState.status).toBe('lost');
+    expect(lostState.bankruptReason).toBeTruthy();
   });
 });
