@@ -200,3 +200,153 @@ export const statementStampVariants: Variants = {
     },
   },
 };
+
+/* =========================================================================
+ * Intro / Title Screen Framer Motion Configs (SHAM-011)
+ *
+ * All constants and variants below are intentionally plain and self-contained
+ * so you can tweak how heavy the logo stamp feels or how long the title
+ * breathes before the PLAY / CONTINUE buttons pop onto the desk.
+ *
+ * IMPORTANT: Always pair these variants with
+ * `transformTemplate={pixelTransformTemplate}` so every frame snaps to whole
+ * virtual pixels on the 640x360 pixel stage (zero sub-pixel blur).
+ * ========================================================================= */
+
+/**
+ * How fast (in seconds) the SAMSHACK marquee plaque slams down onto the desk.
+ * - Smaller values (e.g. 0.18) feel snappier / punchier.
+ * - Larger values (e.g. 0.34) feel heavier / slower.
+ */
+export const INTRO_LOGO_STAMP_DURATION = 0.24;
+
+/**
+ * How long (in seconds) after the Intro Screen mounts before the primary
+ * `PLAY` button pops in underneath the marquee logo.
+ * - Kept in the 0.8s–1.2s sweet spot (default 0.95s) so the stamped logo
+ *   lands and sits cleanly on the banker's mat before inviting input.
+ */
+export const INTRO_PLAY_DELAY_SECONDS = 0.95;
+
+/**
+ * Extra stagger delay (in seconds) after `PLAY` appears before the secondary
+ * `CONTINUE` button pops in (when a saved run exists in localStorage).
+ */
+export const INTRO_CONTINUE_STAGGER_SECONDS = 0.12;
+
+/**
+ * Chunky tactile stamp-down animation for the centerpiece `SAMSHACK` logo.
+ *
+ * Plain-English breakdown of each parameter:
+ * - `hidden`: Starts completely invisible (`opacity: 0`) and poised 16 virtual
+ *   pixels above its resting spot (`y: -16`).
+ * - `visible.opacity`: `[0, 1, 1]` snaps cleanly to full opacity as the plaque
+ *   hits the mat—no slow ghost fade.
+ * - `visible.y`: `[-16, 1, 0]` drops straight down from -16px, presses 1 virtual
+ *   pixel past rest (`y: 1`) on impact for tactile weight, then settles crisply
+ *   at `y: 0` with zero floaty spring bounce.
+ * - `transition.duration`: Controlled by `INTRO_LOGO_STAMP_DURATION` (0.24s).
+ * - `transition.times`: `[0, 0.72, 1]` spends the first 72% of the duration
+ *   slamming downward and the final 28% settling that 1px impact back to 0px.
+ * - `transition.ease`: `['easeIn', 'easeOut']` accelerates into impact like a
+ *   heavy desk stamp, then locks firmly into place.
+ */
+export const introLogoStampVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -16,
+  },
+  visible: {
+    opacity: [0, 1, 1],
+    y: [-16, 1, 0],
+    transition: {
+      duration: INTRO_LOGO_STAMP_DURATION,
+      times: [0, 0.72, 1],
+      ease: ['easeIn', 'easeOut'],
+    },
+  },
+};
+
+/**
+ * Delayed crisp pixel pop-in for the primary brass `PLAY` button.
+ *
+ * Plain-English breakdown of each parameter:
+ * - `hidden`: Starts hidden (`opacity: 0`) and 4 virtual pixels below its final
+ *   position (`y: 4`).
+ * - `visible`: Pops 4px straight up to `y: 0` while snapping to `opacity: 1`.
+ * - `transition.delay`: Waits `INTRO_PLAY_DELAY_SECONDS` (0.95s) after mount so
+ *   the logo stamp gets the spotlight first.
+ * - `transition.duration`: Quick 0.14s mechanical pop-in.
+ * - `transition.ease`: Fast punchy start `[0.2, 0.9, 0.2, 1]` with an instant
+ *   crisp stop—no rubbery overshoot.
+ */
+export const introPlayRevealVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 4,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      delay: INTRO_PLAY_DELAY_SECONDS,
+      type: 'tween',
+      duration: 0.14,
+      ease: [0.2, 0.9, 0.2, 1],
+    },
+  },
+};
+
+/**
+ * Subtle staggered pixel reveal for the `CONTINUE` button (shown only when a
+ * saved run exists in localStorage).
+ *
+ * Plain-English breakdown of each parameter:
+ * - Uses the same crisp 4px upward pixel pop (`y: 4` -> `y: 0`) as `PLAY`.
+ * - `transition.delay`: Fires `INTRO_CONTINUE_STAGGER_SECONDS` (0.12s) right
+ *   after `INTRO_PLAY_DELAY_SECONDS` (total ~1.07s from mount) so the two
+ *   buttons step in with a clean retro arcade cadence.
+ */
+export const introContinueRevealVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 4,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      delay: INTRO_PLAY_DELAY_SECONDS + INTRO_CONTINUE_STAGGER_SECONDS,
+      type: 'tween',
+      duration: 0.14,
+      ease: [0.2, 0.9, 0.2, 1],
+    },
+  },
+};
+
+/**
+ * Subtle crisp pixel settle for decorative background desk props (stacked
+ * manila envelopes, thermal receipt slip, and starter credit card prop).
+ *
+ * Plain-English breakdown of each parameter:
+ * - `hidden`: Starts hidden (`opacity: 0`) and shifted 4 virtual pixels down.
+ * - `visible`: Settles quietly onto the green mat (`y: 0`, `opacity: 1`) right
+ *   as the logo lands (`delay: 0.06s`, `duration: 0.18s`), staying strictly in
+ *   the background (`pointer-events: none`) so attention stays on the logo.
+ */
+export const introDeskPropVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 4,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      delay: 0.06,
+      type: 'tween',
+      duration: 0.18,
+      ease: [0.2, 0.9, 0.2, 1],
+    },
+  },
+};

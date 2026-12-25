@@ -73,6 +73,10 @@ body,
   user-select: none;
 }
 
+.pixel-stage--intro {
+  display: block;
+}
+
 /* =========================================================================
    Top Countertop Rail (22px)
    ========================================================================= */
@@ -126,6 +130,23 @@ body,
   padding: 2px 4px;
   font-weight: 700;
   box-shadow: 2px 2px 0px var(--ink);
+}
+
+.brand-plaque--btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 8px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.brand-plaque--btn:hover {
+  background-color: var(--brass-hi);
+}
+
+.brand-plaque--btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px var(--ink);
 }
 
 .clock-tag {
@@ -252,6 +273,11 @@ body,
 .rail-btn--paused {
   background-color: var(--brass);
   font-weight: 700;
+}
+
+.rail-btn--title {
+  background-color: var(--manila-shade);
+  color: var(--ink);
 }
 
 .rail-btn--new {
@@ -2278,4 +2304,515 @@ body,
   line-height: 1.05;
   color: var(--oxblood);
   font-weight: 700;
+}
+
+/* =========================================================================
+   Pixel-Art Intro / Title Screen (640x360 virtual space, SHAM-011)
+   ========================================================================= */
+.intro-screen {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  background-color: var(--desk-wood);
+  box-shadow:
+    inset 0 2px 0 var(--desk-wood-hi),
+    inset 0 -2px 0 var(--desk-wood-dark),
+    inset 2px 0 0 var(--desk-wood-hi),
+    inset -2px 0 0 var(--desk-wood-dark);
+  position: relative;
+  overflow: hidden;
+}
+
+.intro-mat {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  box-shadow:
+    2px 2px 0px var(--desk-wood-dark),
+    inset 0 0 0 2px var(--desk-green-dark);
+  background-color: var(--desk-green);
+  background-image:
+    linear-gradient(var(--desk-green-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-green-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Flat 2px pixel scanlines (hard pixel stops, zero smooth gradient) */
+.intro-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(26, 22, 24, 0.14) 0px,
+    rgba(26, 22, 24, 0.14) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+/* Brass corner tacks pinning the green mat */
+.intro-tack {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background-color: var(--brass);
+  border: 1px solid var(--ink);
+  box-shadow:
+    1px 1px 0px var(--ink),
+    inset 1px 1px 0px var(--brass-hi);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-tack--tl {
+  top: 8px;
+  left: 8px;
+}
+
+.intro-tack--tr {
+  top: 8px;
+  right: 8px;
+}
+
+.intro-tack--bl {
+  bottom: 8px;
+  left: 8px;
+}
+
+.intro-tack--br {
+  bottom: 8px;
+  right: 8px;
+}
+
+/* Left corner background prop: stacked pixel manila envelopes */
+.intro-prop-envelopes {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 120px;
+  height: 76px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-env {
+  position: absolute;
+  width: 102px;
+  height: 54px;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.intro-env--back {
+  left: 0;
+  top: 0;
+  background-color: var(--manila-dark);
+}
+
+.intro-env--mid {
+  left: 8px;
+  top: 10px;
+  background-color: var(--manila-shade);
+}
+
+.intro-env--top {
+  left: 16px;
+  top: 20px;
+  background-color: var(--manila);
+  display: flex;
+  flex-direction: column;
+}
+
+.intro-env-flap {
+  height: 16px;
+  border-bottom: 2px solid var(--manila-dark);
+  background-color: var(--manila-shade);
+  position: relative;
+}
+
+.intro-env-seal {
+  position: absolute;
+  left: 44px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--oxblood);
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+.intro-env-body {
+  flex: 1;
+  padding: 8px 6px 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.intro-env-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-env-line {
+  display: block;
+  height: 2px;
+  background-color: var(--manila-dark);
+}
+
+.intro-env-line--long {
+  width: 44px;
+}
+
+.intro-env-line--med {
+  width: 34px;
+}
+
+.intro-env-line--short {
+  width: 24px;
+}
+
+.intro-env-stamp {
+  font-size: 6px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--oxblood);
+  border: 1px solid var(--oxblood);
+  background-color: var(--receipt);
+  padding: 2px 3px;
+}
+
+/* Right corner background prop: thermal receipt slip + starter pixel card */
+.intro-prop-right {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 132px;
+  height: 92px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-receipt-prop {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 80px;
+  height: 82px;
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-receipt-prop-head {
+  background-color: var(--ink);
+  color: var(--receipt);
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  text-align: center;
+  padding: 3px 2px;
+  border-bottom: 2px solid var(--brass);
+}
+
+.intro-receipt-prop-rows {
+  padding: 5px 5px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-bottom: 1px dashed var(--manila-dark);
+}
+
+.intro-receipt-prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.intro-receipt-prop-debt {
+  color: var(--oxblood);
+}
+
+.intro-receipt-prop-good {
+  color: var(--bureau-good-dark);
+}
+
+.intro-receipt-prop-bars {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-receipt-bar {
+  display: block;
+  height: 2px;
+  background-color: var(--receipt-shade);
+}
+
+.intro-receipt-bar--a {
+  width: 52px;
+}
+
+.intro-receipt-bar--b {
+  width: 36px;
+}
+
+.intro-card-prop {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+}
+
+/* Centerpiece logo & delayed PLAY / CONTINUE action column */
+.intro-center {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 6px;
+}
+
+.intro-marquee-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.intro-subplaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  margin-bottom: -2px;
+  background-color: var(--receipt);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 700;
+  position: relative;
+  z-index: 2;
+}
+
+.intro-subplaque-pip {
+  width: 4px;
+  height: 4px;
+  background-color: var(--oxblood);
+  border: 1px solid var(--ink);
+}
+
+.intro-marquee-frame {
+  position: relative;
+  padding: 8px;
+  background-color: var(--desk-wood-dark);
+  border: 2px solid var(--ink);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--desk-wood-hi),
+    inset 0 -2px 0 var(--ink);
+}
+
+.intro-rivet {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-rivet--tl {
+  top: 2px;
+  left: 2px;
+}
+
+.intro-rivet--tr {
+  top: 2px;
+  right: 2px;
+}
+
+.intro-rivet--bl {
+  bottom: 2px;
+  left: 2px;
+}
+
+.intro-rivet--br {
+  bottom: 2px;
+  right: 2px;
+}
+
+.intro-marquee-face {
+  background-color: var(--desk-green-dark);
+  border: 2px solid var(--brass);
+  box-shadow:
+    inset 2px 2px 0px var(--ink),
+    inset -2px -2px 0px var(--ink);
+  padding: 12px 20px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.intro-title {
+  margin: 0;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--brass-hi);
+  text-shadow: 3px 3px 0px var(--ink);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.intro-marquee-trim {
+  width: 100%;
+  height: 4px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--brass) 0px,
+    var(--brass) 8px,
+    var(--desk-wood-dark) 8px,
+    var(--desk-wood-dark) 12px,
+    var(--receipt) 12px,
+    var(--receipt) 16px,
+    var(--desk-wood-dark) 16px,
+    var(--desk-wood-dark) 20px
+  );
+}
+
+/* Delayed action button stack — fixed min-height prevents layout jump */
+.intro-actions {
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.intro-action-slot {
+  display: flex;
+  justify-content: center;
+}
+
+.intro-play-btn {
+  appearance: none;
+  min-width: 148px;
+  padding: 9px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+  background-color: var(--brass);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--brass-hi),
+    inset 0 -2px 0 var(--brass-dark);
+  cursor: pointer;
+}
+
+.intro-play-btn:hover {
+  background-color: var(--brass-hi);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--receipt),
+    inset 0 -2px 0 var(--brass);
+}
+
+.intro-play-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    2px 2px 0px var(--ink),
+    inset 0 2px 0 var(--brass-dark);
+}
+
+.intro-play-btn:focus-visible,
+.intro-continue-btn:focus-visible {
+  outline: 2px solid var(--receipt);
+  outline-offset: 2px;
+}
+
+/* Crisp stepped pixel-art right-pointing play caret (8x10 crispEdges SVG) */
+.intro-play-pip {
+  display: block;
+  width: 8px;
+  height: 10px;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.intro-continue-btn {
+  appearance: none;
+  min-width: 112px;
+  padding: 5px 14px;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 700;
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    2px 2px 0px var(--ink),
+    inset 0 1px 0 var(--receipt),
+    inset 0 -1px 0 var(--manila-shade);
+  cursor: pointer;
+}
+
+.intro-continue-btn:hover {
+  background-color: var(--receipt);
+}
+
+.intro-continue-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.intro-scale-plate {
+  position: absolute;
+  right: 12px;
+  bottom: 1px;
+  padding: 1px 4px;
+  background-color: var(--desk-wood-dark);
+  color: var(--manila-shade);
+  border: 1px solid var(--ink);
+  font-size: 6px;
+  line-height: 1;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
 }
