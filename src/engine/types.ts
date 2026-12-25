@@ -9,7 +9,7 @@ export const TROLLEY_TRACK_WIDTH = 448;
 export const TROLLEY_ITEM_WIDTH = 64;
 export const DEFAULT_MAX_INVENTORY = 12;
 export const BILLING_CYCLE_SECONDS = 30;
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 4;
 
 export type CreditTier = 'Poor' | 'Fair' | 'Good' | 'Very Good' | 'Exceptional';
 
@@ -24,7 +24,8 @@ export type PerkKind =
   | 'luck'
   | 'auto_flipper'
   | 'cs_multiplier'
-  | 'flip_multiplier';
+  | 'flip_multiplier'
+  | 'cashback_bonus';
 
 export interface PerkEffect {
   kind: PerkKind;
@@ -41,6 +42,7 @@ export interface TrolleyItemTemplate {
   tier: number;
   rarity: ItemRarity;
   cost: number;
+  resaleRatio: number;
   baseValue: number;
   minCreditScore: number;
   minCreditLimit?: number;
@@ -56,6 +58,7 @@ export interface TrolleyItemInstance {
   shortLabel: string;
   rarity: ItemRarity;
   cost: number;
+  resaleRatio: number;
   baseValue: number;
   perk?: PerkEffect;
   iconId: string;
@@ -70,6 +73,7 @@ export interface InventoryItem {
   shortLabel: string;
   rarity: ItemRarity;
   costPaid: number;
+  resaleRatio: number;
   baseValue: number;
   iconId: string;
   acquiredAtSeconds: number;
@@ -83,7 +87,10 @@ export interface CardTemplate {
   tier: CardTier;
   creditLimit: number;
   apr: number; // Annual Percentage Rate as decimal (e.g. 0.2499 for 24.99%)
-  minPaymentRate: number; // Fraction of balance due per billing cycle (e.g. 0.05)
+  baseMinPayment: number; // Flat minimum floor due per billing cycle
+  minPaymentRate: number; // Fraction of balance due per billing cycle (e.g. 0.03)
+  cycleFee: number; // Flat fee added to card balance every billing cycle close
+  lateFee: number; // Penalty fee added to balance on missed minimum payment
   billingCycleSeconds: number;
   cashbackRate: number; // Fraction of new charges returned as cash (e.g. 0.02)
   requiredCreditScore: number;
@@ -101,7 +108,12 @@ export interface CreditCard {
   balance: number;
   creditLimit: number;
   apr: number;
+  baseMinPayment: number;
   minPaymentRate: number;
+  cycleFee: number;
+  lateFee: number;
+  autopayMin: boolean;
+  paidThisCycle: number;
   billingCycleSeconds: number;
   cycleElapsedSeconds: number;
   cashbackRate: number;
@@ -158,6 +170,12 @@ export interface StatementSummary {
   newScore: number;
   reason: string;
   closedAtSeconds: number;
+  cycleFeesCharged: number;
+  autopayPaid: number;
+  missedPayments: number;
+  lateFeesCharged: number;
+  missedPaymentPenalty: number;
+  inflationMultiplier: number;
 }
 
 export interface ActivityLogEntry {
@@ -170,6 +188,8 @@ export interface ActivityLogEntry {
 export interface GameStats {
   totalDebt: number;
   totalCreditLimit: number;
+  totalAvailableCredit: number;
+  totalCycleFees: number;
   utilization: number;
   utilizationZone: UtilizationZone;
   creditScore: number;
@@ -180,9 +200,11 @@ export interface GameStats {
   billingCycleDuration: number;
   billingCycleRemaining: number;
   billingCycleProgress: number;
+  inflationMultiplier: number;
   balanceScale: number;
   projectedBaseDelta: number;
   cash: number;
+  cashbackBonus: number;
   sellPower: number;
   perkFlipMultiplier: number;
   effectiveFlipMultiplier: number;
@@ -199,6 +221,7 @@ export interface GameState {
   seed: number;
   rngState: number;
   status: RunStatus;
+  bankruptReason: string | null;
   cash: number;
   creditScore: number;
   baseSellPower: number;
