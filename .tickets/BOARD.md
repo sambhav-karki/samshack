@@ -5,16 +5,11 @@
 
 ## Backlog
 
-| ID | Title | Owner Skill | Branch | Depends On |
-| --- | --- | --- | --- | --- |
-| [SHAM-001](./SHAM-001.md) | Core Real-Time Tick Loop, Utilization & Credit Score Engine | `engine-architect` | `feature/SHAM-001-core-tick-loop` | — |
-| [SHAM-002](./SHAM-002.md) | Starter Content Catalog (Cards, Mailers, Machines, Modifiers, Upgrades) | `content-designer` | `feature/SHAM-002-starter-content-catalog` | `SHAM-001` |
-| [SHAM-003](./SHAM-003.md) | Interactive HUD, Card Wallet & Framer Motion Juice | `ui-animator` | `feature/SHAM-003-hud-and-wallet-ui` | `SHAM-001`, `SHAM-002` |
-| [SHAM-004](./SHAM-004.md) | Pre-Approved Mailer Inbox, Machines & Auto-Save Integration | `engine-architect`, `ui-animator` | `feature/SHAM-004-mailers-machines-autosave` | `SHAM-002`, `SHAM-003` |
+_None_
 
 ## In Progress
 
-_None yet — pick up `SHAM-001` first!_
+_None_
 
 ## In Review
 
@@ -22,4 +17,9 @@ _None_
 
 ## Done
 
-_None_
+| ID | Title | Owner Skill | Branch | Depends On |
+| --- | --- | --- | --- | --- |
+| [SHAM-001](./SHAM-001.md) | Core Trolley, Flip, Utilization & Credit Score Engine | `engine-architect` | `feature/SHAM-001-core-trolley-engine` | — |
+| [SHAM-002](./SHAM-002.md) | Credit Cards, Trolley Items, Perks & Upgrades Catalog | `content-designer` | `feature/SHAM-002-items-cards-perks-catalog` | `SHAM-001` |
+| [SHAM-003](./SHAM-003.md) | 640x360 Pixel-Art Trolley Desk, Isolated CardSprite & Drawers UI | `ui-animator` | `feature/SHAM-003-trolley-card-pixel-ui` | `SHAM-001`, `SHAM-002` |
+| [SHAM-004](./SHAM-004.md) | PM Board Alignment & End-to-End QA Verification | `ticket-pm-qa` | `feature/SHAM-004-qa-board-verification` | `SHAM-001`, `SHAM-002`, `SHAM-003` |

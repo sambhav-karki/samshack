@@ -8,6 +8,7 @@ export interface CardPalette {
   shade: string;
   accent: string;
   text: string;
+  bandText?: string;
 }
 
 export const CARD_PALETTES: Record<string, CardPalette> = {
@@ -52,6 +53,7 @@ export const CARD_PALETTES: Record<string, CardPalette> = {
     shade: '#1d191c',
     accent: '#c99738',
     text: '#e3cfa6',
+    bandText: '#e3cfa6',
   },
   syndicate: {
     base: '#241d21',
@@ -59,6 +61,7 @@ export const CARD_PALETTES: Record<string, CardPalette> = {
     shade: '#1a1618',
     accent: '#a83333',
     text: '#ece4d2',
+    bandText: '#ece4d2',
   },
   sovereign: {
     base: '#592127',
@@ -147,7 +150,12 @@ export function CardSprite({
           className="card-sprite-tier-dot"
           style={{ backgroundColor: palette.accent }}
         />
-        <span className="card-sprite-short">{card.shortName}</span>
+        <span
+          className="card-sprite-short"
+          style={palette.bandText ? { color: palette.bandText } : undefined}
+        >
+          {card.shortName}
+        </span>
       </div>
 
       {/* Middle row: EMV pixel chip + subtle card digits/tier */}
