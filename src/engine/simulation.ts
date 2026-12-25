@@ -28,6 +28,7 @@ import {
   type PerkEffect,
   type PerkKind,
   type PerkStack,
+  type RunStatus,
   type StatementSummary,
   type TrolleyItemInstance,
   type TrolleyItemTemplate,
@@ -54,6 +55,8 @@ const RARITY_BASE_WEIGHTS: Record<ItemRarity, number> = {
   legendary: 0.35,
 };
 
+const MISSED_PAYMENT_CS_PENALTY = 25;
+
 export const STARTER_CARD_TEMPLATE: CardTemplate = {
   id: 'shamshack-credit-builder',
   name: 'ShamShack Credit Builder',
@@ -62,8 +65,11 @@ export const STARTER_CARD_TEMPLATE: CardTemplate = {
   tier: 'Starter',
   creditLimit: 100,
   apr: 0.2499,
-  minPaymentRate: 0.05,
-  billingCycleSeconds: 45,
+  baseMinPayment: 5,
+  minPaymentRate: 0.03,
+  cycleFee: 2,
+  lateFee: 15,
+  billingCycleSeconds: BILLING_CYCLE_SECONDS,
   cashbackRate: 0.01,
   requiredCreditScore: 200,
   paletteKey: 'builder',
@@ -79,8 +85,9 @@ export const STARTER_FALLBACK_CATALOG: GameCatalog = {
       shortLabel: 'RAMEN',
       tier: 1,
       rarity: 'common',
-      cost: 3,
-      baseValue: 5,
+      cost: 4,
+      resaleRatio: 0.5,
+      baseValue: 2,
       minCreditScore: 200,
       iconId: 'ramen',
       flavor: 'Salty noodles financed on revolving credit.',
@@ -91,8 +98,9 @@ export const STARTER_FALLBACK_CATALOG: GameCatalog = {
       shortLabel: 'LIGHTER',
       tier: 1,
       rarity: 'common',
-      cost: 5,
-      baseValue: 8,
+      cost: 6,
+      resaleRatio: 0.5,
+      baseValue: 3,
       minCreditScore: 200,
       iconId: 'lighter',
       flavor: 'Clicks twice, flips fast at the flea market.',
@@ -103,11 +111,12 @@ export const STARTER_FALLBACK_CATALOG: GameCatalog = {
       shortLabel: 'T-SHIRT',
       tier: 1,
       rarity: 'common',
-      cost: 8,
-      baseValue: 13,
+      cost: 10,
+      resaleRatio: 0.4,
+      baseValue: 4,
       minCreditScore: 200,
       iconId: 'tshirt',
-      flavor: 'Faded graphic tee with suspiciously high resale.',
+      flavor: 'Faded graphic tee with modest thrift resale.',
     },
     {
       id: 'used-phone-charger',
@@ -116,7 +125,8 @@ export const STARTER_FALLBACK_CATALOG: GameCatalog = {
       tier: 1,
       rarity: 'common',
       cost: 12,
-      baseValue: 19,
+      resaleRatio: 0.42,
+      baseValue: 5,
       minCreditScore: 200,
       iconId: 'charger',
       flavor: 'Charges only at a 42-degree angle.',
@@ -127,8 +137,9 @@ export const STARTER_FALLBACK_CATALOG: GameCatalog = {
       shortLabel: 'PHONES',
       tier: 1,
       rarity: 'uncommon',
-      cost: 18,
-      baseValue: 29,
+      cost: 20,
+      resaleRatio: 0.35,
+      baseValue: 7,
       minCreditScore: 200,
       iconId: 'headphones',
       flavor: 'Left ear buzzes with pure entrepreneurial energy.',
@@ -140,10 +151,24 @@ export const STARTER_FALLBACK_CATALOG: GameCatalog = {
       tier: 1,
       rarity: 'uncommon',
       cost: 28,
-      baseValue: 46,
+      resaleRatio: 0.54,
+      baseValue: 15,
       minCreditScore: 200,
       iconId: 'sneakers',
-      flavor: 'Factory seconds that still flip for a tidy spread.',
+      flavor: 'Factory seconds that need Sell Power to clear a profit.',
+    },
+    {
+      id: 'misprinted-vinyl-lp',
+      name: 'Misprinted Vinyl LP',
+      shortLabel: 'VINYL LP',
+      tier: 1,
+      rarity: 'rare',
+      cost: 20,
+      resaleRatio: 1.15,
+      baseValue: 23,
+      minCreditScore: 200,
+      iconId: 'vinyl',
+      flavor: 'Rare collector pressing that flips above sticker even at 1.0x.',
     },
   ],
   upgrades: [
@@ -234,7 +259,12 @@ function instantiateCard(template: CardTemplate): CreditCard {
     balance: 0,
     creditLimit: template.creditLimit,
     apr: template.apr,
+    baseMinPayment: template.baseMinPayment,
     minPaymentRate: template.minPaymentRate,
+    cycleFee: template.cycleFee,
+    lateFee: template.lateFee,
+    autopayMin: true,
+    paidThisCycle: 0,
     billingCycleSeconds: template.billingCycleSeconds,
     cycleElapsedSeconds: 0,
     cashbackRate: template.cashbackRate,
@@ -250,15 +280,25 @@ function instantiateTrolleyItem(
   instanceId: string,
   x: number,
   speed = DEFAULT_TROLLEY_SPEED,
+  inflationMultiplier = 1,
 ): TrolleyItemInstance {
+  const safeMult =
+    Number.isFinite(inflationMultiplier) && inflationMultiplier > 0
+      ? inflationMultiplier
+      : 1;
+  const cost = Math.max(1, Math.round(template.cost * safeMult));
+  const resaleRatio = Math.max(0, finiteOrZero(template.resaleRatio));
+  const baseValue = Math.round(cost * resaleRatio);
+
   return {
     instanceId,
     templateId: template.id,
     name: template.name,
     shortLabel: template.shortLabel,
     rarity: template.rarity,
-    cost: template.cost,
-    baseValue: template.baseValue,
+    cost,
+    resaleRatio,
+    baseValue,
     perk: template.perk ? { ...template.perk } : undefined,
     iconId: template.iconId,
     x,
@@ -397,10 +437,104 @@ export function computeStatementLuckChance(luck: number): number {
   return Math.max(0.05, Math.min(0.85, rawChance));
 }
 
+export function computeInflationMultiplier(cycleNumber: number): number {
+  const safeCycle = Number.isFinite(cycleNumber) ? cycleNumber : 1;
+  return Number(
+    Math.pow(1.2, Math.floor(Math.max(0, safeCycle - 1) / 5)).toFixed(4),
+  );
+}
+
+export function getCardMinimumPayment(card: CreditCard): number {
+  const balance = Math.max(0, finiteOrZero(card.balance));
+  if (balance <= EPS) {
+    return 0;
+  }
+  const baseMin = Math.max(0, finiteOrZero(card.baseMinPayment));
+  const rate = Math.max(0, finiteOrZero(card.minPaymentRate));
+  const required = Math.max(baseMin, Math.ceil(balance * rate));
+  return roundCents(Math.min(balance, required));
+}
+
+export function toggleCardAutopay(state: GameState, cardId: string): GameState {
+  if (state.status !== 'running') {
+    return state;
+  }
+  const card = state.cards.find((c) => c.id === cardId);
+  if (!card) {
+    return state;
+  }
+  return {
+    ...state,
+    cards: state.cards.map((entry) =>
+      entry.id === cardId
+        ? { ...entry, autopayMin: !entry.autopayMin }
+        : entry,
+    ),
+  };
+}
+
+export function checkBankruptcy(
+  state: GameState,
+  justDefaulted = false,
+): { bankrupt: boolean; reason: string | null } {
+  let totalAvailableCredit = 0;
+  for (const card of state.cards) {
+    if (card.active) {
+      totalAvailableCredit += Math.max(
+        0,
+        finiteOrZero(card.creditLimit) - Math.max(0, finiteOrZero(card.balance)),
+      );
+    }
+  }
+
+  const cash = Math.max(0, finiteOrZero(state.cash));
+  const sellableInventory = state.inventory.filter(
+    (item) => finiteOrZero(item.resaleRatio) > 0,
+  ).length;
+
+  if (justDefaulted && cash <= EPS && totalAvailableCredit <= EPS) {
+    return {
+      bankrupt: true,
+      reason: 'Defaulted with $0 cash and all cards maxed out.',
+    };
+  }
+
+  if (sellableInventory === 0 && state.trolley.length > 0) {
+    let cheapestCost = Infinity;
+    for (const item of state.trolley) {
+      const itemCost = Math.max(0, finiteOrZero(item.cost));
+      if (itemCost < cheapestCost) {
+        cheapestCost = itemCost;
+      }
+    }
+    if (
+      Number.isFinite(cheapestCost) &&
+      totalAvailableCredit + cash + EPS < cheapestCost
+    ) {
+      return {
+        bankrupt: true,
+        reason: 'No flip items left and cannot afford any trolley item.',
+      };
+    }
+  }
+
+  return { bankrupt: false, reason: null };
+}
+
+export interface CycleSettlementInfo {
+  cycleFeesCharged: number;
+  autopayPaid: number;
+  missedPayments: number;
+  lateFeesCharged: number;
+  missedPaymentPenalty: number;
+  inflationMultiplier: number;
+}
+
 export function evaluateStatementClose(
   state: GameState,
   rng: SeededRng,
   closedAtSeconds = state.elapsedSeconds,
+  settlement?: Partial<CycleSettlementInfo>,
 ): StatementSummary {
   const stats = computeStats(state);
   const { zone, baseDelta, reason } = getUtilizationBracket(
@@ -429,18 +563,48 @@ export function evaluateStatementClose(
     }
   }
 
+  const cycleNumber = Math.max(
+    1,
+    Math.floor(finiteOrZero(state.billingCycleNumber) || 1),
+  );
+  const cycleFeesCharged = Math.max(
+    0,
+    finiteOrZero(settlement?.cycleFeesCharged ?? 0),
+  );
+  const autopayPaid = Math.max(0, finiteOrZero(settlement?.autopayPaid ?? 0));
+  const missedPayments = Math.max(
+    0,
+    Math.floor(finiteOrZero(settlement?.missedPayments ?? 0)),
+  );
+  const lateFeesCharged = Math.max(
+    0,
+    finiteOrZero(settlement?.lateFeesCharged ?? 0),
+  );
+  const missedPaymentPenalty = Math.max(
+    0,
+    finiteOrZero(
+      settlement?.missedPaymentPenalty ??
+        missedPayments * MISSED_PAYMENT_CS_PENALTY,
+    ),
+  );
+  const inflationMultiplier =
+    settlement?.inflationMultiplier !== undefined &&
+    Number.isFinite(settlement.inflationMultiplier)
+      ? settlement.inflationMultiplier
+      : computeInflationMultiplier(cycleNumber);
+
   const rawDelta =
     baseDelta > 0
       ? baseDelta * balanceScale * stats.csMultiplier * luckMultiplier
       : baseDelta * balanceScale * luckMultiplier;
-  const roundedDelta = Math.round(rawDelta);
+  const roundedDelta = Math.round(rawDelta) - missedPaymentPenalty;
   const previousScore = clampCreditScore(state.creditScore);
   const newScore = clampCreditScore(previousScore + roundedDelta);
   const delta = newScore - previousScore;
   const finalDelta = delta === 0 ? 0 : delta;
 
   return {
-    cycleNumber: Math.max(1, Math.floor(finiteOrZero(state.billingCycleNumber) || 1)),
+    cycleNumber,
     utilization: stats.utilization,
     utilizationZone: zone,
     balanceScale,
@@ -452,6 +616,12 @@ export function evaluateStatementClose(
     newScore,
     reason,
     closedAtSeconds: Math.max(0, finiteOrZero(closedAtSeconds)),
+    cycleFeesCharged,
+    autopayPaid,
+    missedPayments,
+    lateFeesCharged,
+    missedPaymentPenalty,
+    inflationMultiplier,
   };
 }
 
@@ -537,9 +707,12 @@ function pickNextTrolleyTemplate(
 
   const basePool = eligibleByProgress.length > 0 ? eligibleByProgress : allItems;
 
-  // Keep items reasonably affordable relative to current limits
+  // Keep items reasonably affordable relative to current limits (accounting for inflation)
+  const inflationMult = stats.inflationMultiplier;
   const affordablePool = basePool.filter(
-    (item) => item.cost <= maxAffordable * 1.15,
+    (item) =>
+      Math.max(1, Math.round(item.cost * inflationMult)) <=
+      maxAffordable * 1.15,
   );
   const candidates =
     affordablePool.length > 0
@@ -616,6 +789,7 @@ export function createInitialState(
     seed: normalizedSeed,
     rngState: rng.getState(),
     status: 'running',
+    bankruptReason: null,
     cash: DEFAULT_STARTING_CASH,
     creditScore: DEFAULT_STARTING_CREDIT_SCORE,
     baseSellPower: DEFAULT_STARTING_SELL_POWER,
@@ -650,11 +824,17 @@ export function createInitialState(
 export function computeStats(state: GameState): GameStats {
   let totalDebt = 0;
   let totalCreditLimit = 0;
+  let totalAvailableCredit = 0;
+  let totalCycleFees = 0;
 
   for (const card of state.cards) {
-    totalDebt += Math.max(0, finiteOrZero(card.balance));
+    const balance = Math.max(0, finiteOrZero(card.balance));
+    totalDebt += balance;
     if (card.active) {
-      totalCreditLimit += Math.max(0, finiteOrZero(card.creditLimit));
+      const limit = Math.max(0, finiteOrZero(card.creditLimit));
+      totalCreditLimit += limit;
+      totalAvailableCredit += Math.max(0, limit - balance);
+      totalCycleFees += Math.max(0, finiteOrZero(card.cycleFee));
     }
   }
 
@@ -678,6 +858,10 @@ export function computeStats(state: GameState): GameStats {
     1 + sumPerkKind(state.perks, 'cs_multiplier'),
   );
   const autoFlipRate = Math.max(0, sumPerkKind(state.perks, 'auto_flipper'));
+  const cashbackBonus = Math.max(
+    0,
+    sumPerkKind(state.perks, 'cashback_bonus'),
+  );
 
   const { zone, baseDelta } = getUtilizationBracket(utilization, totalDebt);
   const balanceScale = computeBalanceScale(totalDebt);
@@ -705,6 +889,7 @@ export function computeStats(state: GameState): GameStats {
     0,
     Math.min(1, billingCycleElapsed / billingCycleDuration),
   );
+  const inflationMultiplier = computeInflationMultiplier(billingCycleNumber);
 
   const peakDebt = Math.max(finiteOrZero(state.peakDebt), totalDebt);
   const winProgress = Math.max(
@@ -715,6 +900,8 @@ export function computeStats(state: GameState): GameStats {
   return {
     totalDebt,
     totalCreditLimit,
+    totalAvailableCredit,
+    totalCycleFees: roundCents(totalCycleFees),
     utilization,
     utilizationZone: zone,
     creditScore,
@@ -725,9 +912,11 @@ export function computeStats(state: GameState): GameStats {
     billingCycleDuration,
     billingCycleRemaining,
     billingCycleProgress,
+    inflationMultiplier,
     balanceScale,
     projectedBaseDelta,
     cash: Math.max(0, finiteOrZero(state.cash)),
+    cashbackBonus,
     sellPower,
     perkFlipMultiplier,
     effectiveFlipMultiplier,
@@ -741,15 +930,23 @@ export function computeStats(state: GameState): GameStats {
 }
 
 export function getItemFlipCash(
-  item: { baseValue: number },
+  item: {
+    cost?: number;
+    costPaid?: number;
+    resaleRatio: number;
+    baseValue?: number;
+  },
   state: GameState,
 ): number {
-  const baseValue = Math.max(0, finiteOrZero(item.baseValue));
-  if (baseValue <= 0) {
+  const buyPrice = Math.max(0, finiteOrZero(item.costPaid ?? item.cost ?? 0));
+  const resaleRatio = Math.max(0, finiteOrZero(item.resaleRatio));
+  if (resaleRatio <= 0 || buyPrice <= 0) {
     return 0;
   }
   const stats = computeStats(state);
-  return roundCents(baseValue * stats.sellPower * stats.perkFlipMultiplier);
+  return Math.round(
+    buyPrice * resaleRatio * stats.sellPower * stats.perkFlipMultiplier,
+  );
 }
 
 export function buyTrolleyItem(state: GameState, instanceId: string): GameState {
@@ -773,13 +970,19 @@ export function buyTrolleyItem(state: GameState, instanceId: string): GameState 
     return state;
   }
 
-  if (item.baseValue > 0 && state.inventory.length >= state.maxInventory) {
+  const isFlippable = finiteOrZero(item.resaleRatio) > 0;
+  if (isFlippable && state.inventory.length >= state.maxInventory) {
     return state;
   }
 
+  const preBuyStats = computeStats(state);
+  const effectiveCashbackRate = Math.max(
+    0,
+    finiteOrZero(activeCard.cashbackRate) + preBuyStats.cashbackBonus,
+  );
   const cashback =
-    activeCard.cashbackRate > 0
-      ? roundCents(item.cost * activeCard.cashbackRate)
+    effectiveCashbackRate > 0
+      ? roundCents(item.cost * effectiveCashbackRate)
       : 0;
 
   const nextCards = state.cards.map((card) =>
@@ -792,23 +995,23 @@ export function buyTrolleyItem(state: GameState, instanceId: string): GameState 
     (entry) => entry.instanceId !== instanceId,
   );
 
-  const nextInventory: InventoryItem[] =
-    item.baseValue > 0
-      ? [
-          ...state.inventory,
-          {
-            instanceId: item.instanceId,
-            templateId: item.templateId,
-            name: item.name,
-            shortLabel: item.shortLabel,
-            rarity: item.rarity,
-            costPaid: item.cost,
-            baseValue: item.baseValue,
-            iconId: item.iconId,
-            acquiredAtSeconds: state.elapsedSeconds,
-          },
-        ]
-      : state.inventory;
+  const nextInventory: InventoryItem[] = isFlippable
+    ? [
+        ...state.inventory,
+        {
+          instanceId: item.instanceId,
+          templateId: item.templateId,
+          name: item.name,
+          shortLabel: item.shortLabel,
+          rarity: item.rarity,
+          costPaid: item.cost,
+          resaleRatio: item.resaleRatio,
+          baseValue: Math.round(item.cost * item.resaleRatio),
+          iconId: item.iconId,
+          acquiredAtSeconds: state.elapsedSeconds,
+        },
+      ]
+    : state.inventory;
 
   let nextState: GameState = {
     ...state,
@@ -836,20 +1039,41 @@ export function buyTrolleyItem(state: GameState, instanceId: string): GameState 
 
   const stats = computeStats(nextState);
   const won = isWinConditionMet(stats.totalDebt, stats.creditScore);
+  if (won) {
+    return {
+      ...nextState,
+      peakDebt: stats.peakDebt,
+      status: 'won',
+      log: appendLog(
+        nextState.log,
+        nextState.elapsedSeconds,
+        'SHAMSHACK TRILLIONAIRE! $1T debt reached with Good+ Credit Score!',
+        'positive',
+        nextState.nextInstanceSeq + 1,
+      ),
+    };
+  }
+
+  const bankruptcy = checkBankruptcy(nextState, false);
+  if (bankruptcy.bankrupt) {
+    return {
+      ...nextState,
+      peakDebt: stats.peakDebt,
+      status: 'lost',
+      bankruptReason: bankruptcy.reason,
+      log: appendLog(
+        nextState.log,
+        nextState.elapsedSeconds,
+        `BANKRUPT! ${bankruptcy.reason ?? 'Out of credit and cash.'}`,
+        'danger',
+        nextState.nextInstanceSeq + 1,
+      ),
+    };
+  }
 
   return {
     ...nextState,
     peakDebt: stats.peakDebt,
-    status: won ? 'won' : nextState.status,
-    log: won
-      ? appendLog(
-          nextState.log,
-          nextState.elapsedSeconds,
-          'SHAMSHACK TRILLIONAIRE! $1T debt reached with Good+ Credit Score!',
-          'positive',
-          nextState.nextInstanceSeq + 1,
-        )
-      : nextState.log,
   };
 }
 
@@ -927,8 +1151,7 @@ export function computeCardPaymentAmount(
   }
 
   if (mode === 'min') {
-    const minDue = Math.max(5, Math.ceil(card.balance * card.minPaymentRate));
-    return roundCents(Math.min(minDue, maxPayable));
+    return roundCents(Math.min(state.cash, getCardMinimumPayment(card)));
   }
 
   if (mode === 'sweetspot') {
@@ -969,17 +1192,17 @@ export function payCard(
     return state;
   }
 
-  const minDue = Math.min(
-    card.balance,
-    Math.max(5, Math.ceil(card.balance * card.minPaymentRate)),
-  );
-  const clearsDelinquency = payment + EPS >= minDue || payment >= card.balance - EPS;
+  const minDue = getCardMinimumPayment(card);
+  const nextPaidThisCycle = roundCents(card.paidThisCycle + payment);
+  const clearsDelinquency =
+    nextPaidThisCycle + EPS >= minDue || payment >= card.balance - EPS;
 
   const nextCards = state.cards.map((entry) =>
     entry.id === cardId
       ? {
           ...entry,
           balance: Math.max(0, roundCents(entry.balance - payment)),
+          paidThisCycle: nextPaidThisCycle,
           delinquentCycles: clearsDelinquency ? 0 : entry.delinquentCycles,
         }
       : entry,
@@ -1135,8 +1358,10 @@ export function tickGame(
   let totalItemsFlipped = state.totalItemsFlipped;
   let nextInstanceSeq = state.nextInstanceSeq;
   let log = state.log;
+  let status: RunStatus = state.status;
+  let bankruptReason = state.bankruptReason;
 
-  // Compute current stats for csMultiplier, luck, autoFlipRate
+  // Compute current stats for csMultiplier, luck, autoFlipRate, inflationMultiplier
   const initialStats = computeStats(state);
 
   // 1. Scroll trolley items left & despawn off-track items
@@ -1148,7 +1373,7 @@ export function tickGame(
     }
   }
 
-  // 2. Spawn new trolley item on cooldown
+  // 2. Spawn new trolley item on cooldown (scaled by 5-cycle inflation)
   let trolleySpawnCooldown = state.trolleySpawnCooldown - clampedDt;
   if (trolleySpawnCooldown <= 0) {
     const rightmostX = nextTrolley.reduce(
@@ -1168,6 +1393,7 @@ export function tickGame(
             `item-${nextInstanceSeq}`,
             TROLLEY_TRACK_WIDTH,
             DEFAULT_TROLLEY_SPEED,
+            initialStats.inflationMultiplier,
           ),
         );
         nextInstanceSeq += 1;
@@ -1178,77 +1404,119 @@ export function tickGame(
     }
   }
 
-  // 3. Accrue APR interest & tick billing cycles on cards
-  const nextCards: CreditCard[] = state.cards.map((card) => {
+  // 3. Accrue APR interest on cards
+  let nextCards: CreditCard[] = state.cards.map((card) => {
     let balance = Math.max(0, finiteOrZero(card.balance));
-    let cycleElapsedSeconds = card.cycleElapsedSeconds + clampedDt;
-    let delinquentCycles = card.delinquentCycles;
-
     if (balance > 0 && card.apr > 0) {
       const interest =
         balance * (card.apr / GAME_SECONDS_PER_APR_YEAR) * clampedDt;
       balance = balance + interest;
     }
 
-    if (card.billingCycleSeconds > 0) {
-      while (cycleElapsedSeconds >= card.billingCycleSeconds) {
-        cycleElapsedSeconds -= card.billingCycleSeconds;
-
-        if (balance > 0) {
-          const minDue = Math.min(
-            balance,
-            Math.max(5, Math.ceil(balance * card.minPaymentRate)),
-          );
-          if (cash + EPS >= minDue) {
-            cash = Math.max(0, roundCents(cash - minDue));
-            balance = Math.max(0, roundCents(balance - minDue));
-            totalPaidOff = roundCents(totalPaidOff + minDue);
-            delinquentCycles = 0;
-            log = appendLog(
-              log,
-              nextElapsed,
-              `Auto-paid ${formatCurrency(minDue)} min on ${card.shortName}.`,
-              'positive',
-              nextInstanceSeq,
-            );
-          } else {
-            delinquentCycles += 1;
-            log = appendLog(
-              log,
-              nextElapsed,
-              `Missed minimum payment on ${card.shortName}!`,
-              'danger',
-              nextInstanceSeq,
-            );
-          }
-        }
-      }
-    }
-
     return {
       ...card,
       balance,
-      cycleElapsedSeconds,
-      delinquentCycles,
     };
   });
 
   // 4. Advance global Billing Cycle timer & close statement on 30s cadence
-  let totalDebt = 0;
-  for (const card of nextCards) {
-    totalDebt += Math.max(0, finiteOrZero(card.balance));
-  }
-
   let billingCycleNumber = state.billingCycleNumber;
   let billingCycleElapsed = state.billingCycleElapsed + clampedDt;
   let lastStatementSummary = state.lastStatementSummary;
 
-  while (billingCycleElapsed >= BILLING_CYCLE_SECONDS - EPS) {
+  while (
+    billingCycleElapsed >= BILLING_CYCLE_SECONDS - EPS &&
+    status === 'running'
+  ) {
     billingCycleElapsed = Math.max(
       0,
       billingCycleElapsed - BILLING_CYCLE_SECONDS,
     );
 
+    const cycleInflation = computeInflationMultiplier(billingCycleNumber);
+    let cycleFeesCharged = 0;
+    let autopayPaid = 0;
+    let missedPayments = 0;
+    let lateFeesCharged = 0;
+    let missedPaymentPenalty = 0;
+
+    // 4a. Apply Billing Cycle Fees, Per-Card Autopay & Missed Payment Penalties
+    nextCards = nextCards.map((card) => {
+      if (!card.active) {
+        return {
+          ...card,
+          paidThisCycle: 0,
+          cycleElapsedSeconds: billingCycleElapsed,
+        };
+      }
+
+      const balanceBeforeFee = Math.max(0, finiteOrZero(card.balance));
+      const fee = Math.max(0, finiteOrZero(card.cycleFee));
+      let balance =
+        fee > 0 ? roundCents(balanceBeforeFee + fee) : balanceBeforeFee;
+      if (fee > 0) {
+        cycleFeesCharged = roundCents(cycleFeesCharged + fee);
+      }
+
+      let delinquentCycles = card.delinquentCycles;
+
+      if (balance > EPS) {
+        const requiredMin = getCardMinimumPayment({ ...card, balance });
+
+        if (card.autopayMin) {
+          if (cash + EPS >= requiredMin) {
+            cash = Math.max(0, roundCents(cash - requiredMin));
+            balance = Math.max(0, roundCents(balance - requiredMin));
+            autopayPaid = roundCents(autopayPaid + requiredMin);
+            totalPaidOff = roundCents(totalPaidOff + requiredMin);
+            delinquentCycles = 0;
+          } else {
+            const lateFee = Math.max(0, finiteOrZero(card.lateFee));
+            balance = roundCents(balance + lateFee);
+            lateFeesCharged = roundCents(lateFeesCharged + lateFee);
+            delinquentCycles += 1;
+            missedPayments += 1;
+            missedPaymentPenalty += MISSED_PAYMENT_CS_PENALTY;
+            log = appendLog(
+              log,
+              nextElapsed,
+              `Missed autopay on ${card.shortName}! +${formatCurrency(lateFee)} late fee.`,
+              'danger',
+              nextInstanceSeq + billingCycleNumber,
+            );
+          }
+        } else if (
+          balanceBeforeFee > EPS &&
+          card.paidThisCycle + EPS < requiredMin
+        ) {
+          const lateFee = Math.max(0, finiteOrZero(card.lateFee));
+          balance = roundCents(balance + lateFee);
+          lateFeesCharged = roundCents(lateFeesCharged + lateFee);
+          delinquentCycles += 1;
+          missedPayments += 1;
+          missedPaymentPenalty += MISSED_PAYMENT_CS_PENALTY;
+          log = appendLog(
+            log,
+            nextElapsed,
+            `Missed minimum payment on ${card.shortName}! +${formatCurrency(lateFee)} late fee.`,
+            'danger',
+            nextInstanceSeq + billingCycleNumber,
+          );
+        } else if (card.paidThisCycle + EPS >= requiredMin) {
+          delinquentCycles = 0;
+        }
+      }
+
+      return {
+        ...card,
+        balance,
+        delinquentCycles,
+        paidThisCycle: 0,
+        cycleElapsedSeconds: billingCycleElapsed,
+      };
+    });
+
+    // 4b. Lock utilization & evaluate Credit Score statement close
     const statementSnapshot: GameState = {
       ...state,
       cash,
@@ -1257,11 +1525,20 @@ export function tickGame(
       billingCycleNumber,
       billingCycleElapsed,
       cards: nextCards,
+      trolley: nextTrolley,
     };
     const summary = evaluateStatementClose(
       statementSnapshot,
       rng,
       nextElapsed,
+      {
+        cycleFeesCharged,
+        autopayPaid,
+        missedPayments,
+        lateFeesCharged,
+        missedPaymentPenalty,
+        inflationMultiplier: cycleInflation,
+      },
     );
     creditScore = summary.newScore;
     lastStatementSummary = summary;
@@ -1271,28 +1548,77 @@ export function tickGame(
     const luckTag = summary.luckTriggered
       ? ` [LUCKY ${summary.luckMultiplier.toFixed(2)}x]`
       : '';
+    const missTag =
+      missedPayments > 0 ? ` [MISSED ${missedPayments}]` : '';
     const tone: ActivityLogEntry['tone'] =
-      summary.finalDelta > 0
-        ? 'positive'
-        : summary.finalDelta < 0
-          ? summary.utilizationZone === 'danger'
-            ? 'danger'
-            : 'warning'
-          : 'neutral';
+      missedPayments > 0
+        ? 'danger'
+        : summary.finalDelta > 0
+          ? 'positive'
+          : summary.finalDelta < 0
+            ? summary.utilizationZone === 'danger'
+              ? 'danger'
+              : 'warning'
+            : 'neutral';
     log = appendLog(
       log,
       nextElapsed,
-      `Stmt #${summary.cycleNumber}: ${summary.reason} (${deltaSign}${summary.finalDelta} CS -> ${formatCreditScore(summary.newScore)})${luckTag}.`,
+      `Stmt #${summary.cycleNumber}: ${summary.reason} (${deltaSign}${summary.finalDelta} CS -> ${formatCreditScore(summary.newScore)})${luckTag}${missTag}.`,
       tone,
       nextInstanceSeq + summary.cycleNumber,
     );
+
+    // 4c. Check Win or Bankruptcy right after statement close
+    let stmtDebt = 0;
+    for (const card of nextCards) {
+      stmtDebt += Math.max(0, finiteOrZero(card.balance));
+    }
+    if (isWinConditionMet(stmtDebt, creditScore)) {
+      status = 'won';
+      log = appendLog(
+        log,
+        nextElapsed,
+        'SHAMSHACK TRILLIONAIRE! $1T debt reached with Good+ Credit Score!',
+        'positive',
+        nextInstanceSeq + 1,
+      );
+      break;
+    }
+
+    const postStmtBankruptcy = checkBankruptcy(
+      {
+        ...statementSnapshot,
+        creditScore,
+        billingCycleNumber,
+        lastStatementSummary,
+      },
+      missedPayments > 0,
+    );
+    if (postStmtBankruptcy.bankrupt) {
+      status = 'lost';
+      bankruptReason = postStmtBankruptcy.reason;
+      log = appendLog(
+        log,
+        nextElapsed,
+        `BANKRUPT! ${postStmtBankruptcy.reason ?? 'Out of credit and cash.'}`,
+        'danger',
+        nextInstanceSeq + 2,
+      );
+      break;
+    }
   }
 
-  // 5. Run Auto-Flipper if unlocked
+  // Sync per-card cycle timer to global billing cycle for UI telemetry
+  nextCards = nextCards.map((card) => ({
+    ...card,
+    cycleElapsedSeconds: billingCycleElapsed,
+  }));
+
+  // 5. Run Auto-Flipper if unlocked and still running
   let nextInventory = state.inventory;
   let autoFlipCooldown = state.autoFlipCooldown;
 
-  if (initialStats.autoFlipRate > 0) {
+  if (status === 'running' && initialStats.autoFlipRate > 0) {
     if (nextInventory.length > 0) {
       autoFlipCooldown -= clampedDt;
       const interval = 1 / initialStats.autoFlipRate;
@@ -1301,11 +1627,16 @@ export function tickGame(
 
       while (autoFlipCooldown <= 0 && flippedHere < nextInventory.length) {
         const item = nextInventory[flippedHere];
-        flipCash += roundCents(
-          Math.max(0, item.baseValue) *
-            initialStats.sellPower *
-            initialStats.perkFlipMultiplier,
-        );
+        const buyPrice = Math.max(0, finiteOrZero(item.costPaid));
+        const resaleRatio = Math.max(0, finiteOrZero(item.resaleRatio));
+        if (buyPrice > 0 && resaleRatio > 0) {
+          flipCash += Math.round(
+            buyPrice *
+              resaleRatio *
+              initialStats.sellPower *
+              initialStats.perkFlipMultiplier,
+          );
+        }
         flippedHere += 1;
         autoFlipCooldown += interval;
       }
@@ -1320,10 +1651,15 @@ export function tickGame(
     }
   }
 
-  // 6. Peak debt & Win condition check
+  // 6. Peak debt, Win condition & Bankruptcy check
+  let totalDebt = 0;
+  for (const card of nextCards) {
+    totalDebt += Math.max(0, finiteOrZero(card.balance));
+  }
   const peakDebt = Math.max(state.peakDebt, totalDebt);
-  const won = isWinConditionMet(totalDebt, creditScore);
-  if (won) {
+
+  if (status === 'running' && isWinConditionMet(totalDebt, creditScore)) {
+    status = 'won';
     log = appendLog(
       log,
       nextElapsed,
@@ -1333,10 +1669,11 @@ export function tickGame(
     );
   }
 
-  return {
+  const nextState: GameState = {
     ...state,
     rngState: rng.getState(),
-    status: won ? 'won' : state.status,
+    status,
+    bankruptReason,
     cash,
     creditScore,
     elapsedSeconds: nextElapsed,
@@ -1354,4 +1691,24 @@ export function tickGame(
     nextInstanceSeq,
     log,
   };
+
+  if (nextState.status === 'running') {
+    const bankruptcy = checkBankruptcy(nextState, false);
+    if (bankruptcy.bankrupt) {
+      return {
+        ...nextState,
+        status: 'lost',
+        bankruptReason: bankruptcy.reason,
+        log: appendLog(
+          nextState.log,
+          nextElapsed,
+          `BANKRUPT! ${bankruptcy.reason ?? 'Out of credit and cash.'}`,
+          'danger',
+          nextInstanceSeq + 2,
+        ),
+      };
+    }
+  }
+
+  return nextState;
 }

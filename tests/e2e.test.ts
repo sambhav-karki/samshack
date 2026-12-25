@@ -102,17 +102,18 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
     }
     expect(purchasedItem).not.toBeNull();
 
-    // 3. Flip the bought item -> assert exact payout = ItemBaseValue * SellPower * PerkMultipliers
+    // 3. Flip the bought item -> assert exact payout = Math.round(buyPrice * resaleRatio * sellPower * perkFlipMultiplier)
     const itemToFlip = state.inventory[0];
     const preFlipStats = computeStats(state);
-    const expectedExactPayout =
-      Math.round(
-        itemToFlip.baseValue *
-          preFlipStats.sellPower *
-          preFlipStats.perkFlipMultiplier *
-          100,
-      ) / 100;
+    const expectedExactPayout = Math.round(
+      itemToFlip.costPaid *
+        itemToFlip.resaleRatio *
+        preFlipStats.sellPower *
+        preFlipStats.perkFlipMultiplier,
+    );
     expect(getItemFlipCash(itemToFlip, state)).toBe(expectedExactPayout);
+    // At 1.0x Sell Power with depreciating default items, flip payout is below costPaid
+    expect(expectedExactPayout).toBeLessThan(itemToFlip.costPaid);
 
     const cashBeforeFlip = state.cash;
     state = sellFlipItem(state, itemToFlip.instanceId);
@@ -162,30 +163,73 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
     expect(state.lastStatementSummary).not.toBeNull();
     expect(computeStats(state).creditScore).toBeGreaterThan(scoreBeforeCycle);
 
-    // Climb across billing cycles (actively maintaining sweet-spot debt + buying limit/CS upgrades) until CS >= 360
+    // Stack Sell Power perks so depreciating catalog items flip for profit,
+    // then climb across billing cycles (maintaining sweet-spot debt + autopay reserve) until CS >= 360
+    state = {
+      ...state,
+      perks: [
+        ...state.perks,
+        {
+          id: 'e2e-sell-power-build',
+          name: 'Yard Sale Megaphone',
+          kind: 'sell_power',
+          amountPerStack: 0.5,
+          count: 4, // +2.0x -> 3.0x Sell Power so 0.5 resale items flip at 1.5x cost!
+        },
+      ],
+    };
+
     let guardCycles = 0;
-    while (computeStats(state).creditScore < 360 && guardCycles < 25) {
-      // Flip & maintain sweet-spot utilization and invest in limit/CS upgrades when affordable
-      const curStats = computeStats(state);
-      if (state.cash >= 45 && (state.upgradeLevels['bureau-dispute-auto-dialer'] ?? 0) < 3) {
-        state = buyUpgrade(state, 'bureau-dispute-auto-dialer', SHAMSHACK_CATALOG);
+    while (computeStats(state).creditScore < 360 && guardCycles < 35) {
+      const active = state.cards.find((c) => c.id === state.activeCardId)!;
+
+      // Buy & flip items profitably to fund autopay + upgrades while staying in sweet-spot
+      const flippables = state.trolley
+        .filter(
+          (item) =>
+            item.resaleRatio > 0 &&
+            item.cost <= active.creditLimit - active.balance,
+        )
+        .sort((a, b) => a.cost - b.cost);
+
+      if (
+        (state.cash < 50 || computeStats(state).utilization < 0.08) &&
+        flippables.length > 0
+      ) {
+        const chosen = flippables[0];
+        state = buyTrolleyItem(state, chosen.instanceId);
+        state = sellAllFlipItems(state);
       }
-      if (state.cash >= 40 && (state.upgradeLevels['credit-limit-hotline'] ?? 0) < 3) {
+
+      // Invest in CS / limit upgrades while keeping a $20 autopay cash reserve
+      if (
+        state.cash >= 65 &&
+        (state.upgradeLevels['bureau-dispute-auto-dialer'] ?? 0) < 3
+      ) {
+        state = buyUpgrade(
+          state,
+          'bureau-dispute-auto-dialer',
+          SHAMSHACK_CATALOG,
+        );
+      }
+      if (
+        state.cash >= 60 &&
+        (state.upgradeLevels['credit-limit-hotline'] ?? 0) < 3
+      ) {
         state = buyUpgrade(state, 'credit-limit-hotline', SHAMSHACK_CATALOG);
       }
-      if (curStats.utilization < 0.05) {
-        const active = state.cards.find((c) => c.id === state.activeCardId)!;
-        const candidate = state.trolley.find(
-          (item) => item.baseValue > 0 && item.cost <= active.creditLimit - active.balance,
-        );
-        if (candidate) {
-          state = buyTrolleyItem(state, candidate.instanceId);
-          state = sellAllFlipItems(state);
+
+      // Pay down excess utilization while preserving at least $15 cash for autopay
+      const prePay = computeStats(state);
+      if (prePay.utilization > 0.14 && state.cash > 15) {
+        const targetDebt = prePay.totalCreditLimit * 0.1;
+        const needed = Math.max(0, prePay.totalDebt - targetDebt);
+        const safePay = Math.min(needed, state.cash - 15);
+        if (safePay >= 1) {
+          state = payCard(state, state.activeCardId, 'custom', safePay);
         }
       }
-      if (computeStats(state).utilization > 0.14) {
-        state = payCard(state, state.activeCardId, 'sweetspot');
-      }
+
       state = advanceRun(state, BILLING_CYCLE_SECONDS, 0.25);
       guardCycles += 1;
     }
@@ -245,14 +289,13 @@ describe('End-to-End Gameplay Loop (SHAMSHACK_CATALOG)', () => {
       if (candidate) {
         const expectedUpgradedFlip = getItemFlipCash(candidate, state);
         const curStats = computeStats(state);
-        expect(expectedUpgradedFlip).toBeCloseTo(
+        expect(expectedUpgradedFlip).toBe(
           Math.round(
-            candidate.baseValue *
+            candidate.cost *
+              candidate.resaleRatio *
               curStats.sellPower *
-              curStats.perkFlipMultiplier *
-              100,
-          ) / 100,
-          2,
+              curStats.perkFlipMultiplier,
+          ),
         );
         state = buyTrolleyItem(state, candidate.instanceId);
         queuedForAuto = true;

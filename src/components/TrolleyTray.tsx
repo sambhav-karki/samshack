@@ -39,6 +39,8 @@ function formatCompactPerk(perk: PerkEffect): string {
       return `+${Math.round(perk.amount * 100)}% CS`;
     case 'flip_multiplier':
       return `+${Math.round(perk.amount * 100)}% FLP`;
+    case 'cashback_bonus':
+      return `+${Math.round(perk.amount * 100)}% CB`;
   }
 }
 

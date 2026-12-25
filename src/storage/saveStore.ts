@@ -4,7 +4,7 @@ import {
   type SavePayload,
 } from '../engine/types';
 
-export const SAVE_STORAGE_KEY = 'shamshack_save_v3';
+export const SAVE_STORAGE_KEY = 'shamshack_save_v4';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -35,6 +35,8 @@ export function isValidGameState(value: unknown): value is GameState {
     (candidate.status === 'running' ||
       candidate.status === 'won' ||
       candidate.status === 'lost') &&
+    (candidate.bankruptReason === null ||
+      typeof candidate.bankruptReason === 'string') &&
     typeof candidate.cash === 'number' &&
     typeof candidate.creditScore === 'number' &&
     typeof candidate.baseSellPower === 'number' &&
@@ -52,9 +54,33 @@ export function isValidGameState(value: unknown): value is GameState {
     typeof candidate.peakDebt === 'number' &&
     typeof candidate.activeCardId === 'string' &&
     Array.isArray(candidate.cards) &&
+    candidate.cards.every(
+      (c) =>
+        typeof c === 'object' &&
+        c !== null &&
+        typeof c.baseMinPayment === 'number' &&
+        typeof c.cycleFee === 'number' &&
+        typeof c.lateFee === 'number' &&
+        typeof c.autopayMin === 'boolean' &&
+        typeof c.paidThisCycle === 'number',
+    ) &&
     Array.isArray(candidate.trolley) &&
+    candidate.trolley.every(
+      (t) =>
+        typeof t === 'object' &&
+        t !== null &&
+        typeof t.resaleRatio === 'number' &&
+        Number.isFinite(t.resaleRatio),
+    ) &&
     typeof candidate.trolleySpawnCooldown === 'number' &&
     Array.isArray(candidate.inventory) &&
+    candidate.inventory.every(
+      (i) =>
+        typeof i === 'object' &&
+        i !== null &&
+        typeof i.resaleRatio === 'number' &&
+        Number.isFinite(i.resaleRatio),
+    ) &&
     typeof candidate.maxInventory === 'number' &&
     typeof candidate.autoFlipCooldown === 'number' &&
     Array.isArray(candidate.perks) &&

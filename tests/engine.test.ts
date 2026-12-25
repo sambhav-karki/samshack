@@ -3,9 +3,11 @@ import {
   BILLING_CYCLE_SECONDS,
   buyTrolleyItem,
   buyUpgrade,
+  checkBankruptcy,
   clampCreditScore,
   computeBalanceScale,
   computeCardPaymentAmount,
+  computeInflationMultiplier,
   computeStatementLuckChance,
   computeStats,
   createInitialState,
@@ -18,6 +20,7 @@ import {
   formatCreditScore,
   formatCurrency,
   formatPercent,
+  getCardMinimumPayment,
   getCreditTier,
   getItemFlipCash,
   getUpgradeCost,
@@ -33,6 +36,7 @@ import {
   setActiveCard,
   STARTER_FALLBACK_CATALOG,
   tickGame,
+  toggleCardAutopay,
   TROLLEY_ITEM_WIDTH,
   unlockCard,
   WIN_DEBT_TARGET,
@@ -88,8 +92,11 @@ const TEST_GOLD_CARD: CardTemplate = {
   tier: 'Gold',
   creditLimit: 2_500,
   apr: 0.2199,
+  baseMinPayment: 50,
   minPaymentRate: 0.04,
-  billingCycleSeconds: 60,
+  cycleFee: 15,
+  lateFee: 100,
+  billingCycleSeconds: 30,
   cashbackRate: 0.02,
   requiredCreditScore: 580,
   paletteKey: 'gold',
@@ -107,7 +114,8 @@ const TEST_CATALOG: GameCatalog = {
       tier: 1,
       rarity: 'rare',
       cost: 15,
-      baseValue: 20,
+      resaleRatio: 0.5,
+      baseValue: 8,
       minCreditScore: 200,
       perk: {
         kind: 'luck',
@@ -124,6 +132,7 @@ const TEST_CATALOG: GameCatalog = {
       tier: 2,
       rarity: 'epic',
       cost: 40,
+      resaleRatio: 0,
       baseValue: 0,
       minCreditScore: 200,
       perk: {
@@ -294,7 +303,8 @@ describe('trolley buying & inventory flip mechanics', () => {
       shortLabel: 'T-SHIRT',
       rarity: 'common',
       cost: 10,
-      baseValue: 16,
+      resaleRatio: 0.4,
+      baseValue: 4,
       iconId: 'tshirt',
       x: 200,
       speed: 32,
@@ -307,7 +317,8 @@ describe('trolley buying & inventory flip mechanics', () => {
     expect(afterBuy.trolley).toHaveLength(0);
     expect(afterBuy.inventory).toHaveLength(1);
     expect(afterBuy.inventory[0].instanceId).toBe('custom-1');
-    expect(afterBuy.inventory[0].baseValue).toBe(16);
+    expect(afterBuy.inventory[0].resaleRatio).toBe(0.4);
+    expect(afterBuy.inventory[0].baseValue).toBe(4);
     expect(afterBuy.cards[0].balance).toBe(10);
     // 1% cashback on $10 = $0.10
     expect(afterBuy.cash).toBe(25.1);
@@ -325,7 +336,8 @@ describe('trolley buying & inventory flip mechanics', () => {
       shortLabel: 'WATCH',
       rarity: 'rare',
       cost: 105,
-      baseValue: 150,
+      resaleRatio: 0.5,
+      baseValue: 53,
       iconId: 'watch',
       x: 200,
       speed: 32,
@@ -348,8 +360,9 @@ describe('trolley buying & inventory flip mechanics', () => {
           name: 'Instant Ramen Pack',
           shortLabel: 'RAMEN',
           rarity: 'common',
-          costPaid: 3,
-          baseValue: 5,
+          costPaid: 4,
+          resaleRatio: 0.5,
+          baseValue: 2,
           iconId: 'ramen',
           acquiredAtSeconds: 0,
         },
@@ -361,8 +374,9 @@ describe('trolley buying & inventory flip mechanics', () => {
           name: 'Instant Ramen Pack',
           shortLabel: 'RAMEN',
           rarity: 'common',
-          cost: 3,
-          baseValue: 5,
+          cost: 4,
+          resaleRatio: 0.5,
+          baseValue: 2,
           iconId: 'ramen',
           x: 200,
           speed: 32,
@@ -372,11 +386,47 @@ describe('trolley buying & inventory flip mechanics', () => {
     expect(buyTrolleyItem(fullState, 'blocked-by-inv')).toBe(fullState);
   });
 
-  it('calculates exact flip payout = ItemBaseValue * SellPower * PerkMultipliers', () => {
+  it('calculates exact flip payout = Math.round(buyPrice * resaleRatio * sellPower * perkFlipMultiplier)', () => {
     let state = createInitialState(202);
     state = {
       ...state,
       baseSellPower: 1.0,
+      inventory: [
+        {
+          instanceId: 'inv-1',
+          templateId: 'discount-sneakers',
+          name: 'Discount Sneakers',
+          shortLabel: 'SNEAKERS',
+          rarity: 'uncommon',
+          costPaid: 40,
+          resaleRatio: 0.45,
+          baseValue: 18,
+          iconId: 'sneakers',
+          acquiredAtSeconds: 1,
+        },
+        {
+          instanceId: 'inv-2',
+          templateId: 'instant-ramen-pack',
+          name: 'Instant Ramen Pack',
+          shortLabel: 'RAMEN',
+          rarity: 'common',
+          costPaid: 10,
+          resaleRatio: 0.5,
+          baseValue: 5,
+          iconId: 'ramen',
+          acquiredAtSeconds: 2,
+        },
+      ],
+    };
+
+    // At 1.0x Sell Power, normal items depreciate and sell BELOW buy price!
+    expect(getItemFlipCash(state.inventory[0], state)).toBe(18); // Math.round(40 * 0.45 * 1.0 * 1.0)
+    expect(getItemFlipCash(state.inventory[0], state)).toBeLessThan(state.inventory[0].costPaid);
+    expect(getItemFlipCash(state.inventory[1], state)).toBe(5); // Math.round(10 * 0.5 * 1.0 * 1.0)
+
+    // Stack Sell Power + Flip Multiplier perks -> items flip for PROFIT above buy price!
+    const boosted: GameState = {
+      ...state,
       perks: [
         {
           id: 'perk-sp',
@@ -393,49 +443,28 @@ describe('trolley buying & inventory flip mechanics', () => {
           count: 4, // perkFlipMultiplier = 1 + 1.0 = 2.0
         },
       ],
-      inventory: [
-        {
-          instanceId: 'inv-1',
-          templateId: 'discount-sneakers',
-          name: 'Discount Sneakers',
-          shortLabel: 'SNEAKERS',
-          rarity: 'uncommon',
-          costPaid: 28,
-          baseValue: 40,
-          iconId: 'sneakers',
-          acquiredAtSeconds: 1,
-        },
-        {
-          instanceId: 'inv-2',
-          templateId: 'instant-ramen-pack',
-          name: 'Instant Ramen Pack',
-          shortLabel: 'RAMEN',
-          rarity: 'common',
-          costPaid: 3,
-          baseValue: 5,
-          iconId: 'ramen',
-          acquiredAtSeconds: 2,
-        },
-      ],
     };
 
-    const stats = computeStats(state);
+    const stats = computeStats(boosted);
     expect(stats.sellPower).toBeCloseTo(1.5, 6);
     expect(stats.perkFlipMultiplier).toBeCloseTo(2.0, 6);
     expect(stats.effectiveFlipMultiplier).toBeCloseTo(3.0, 6);
 
-    // 40 * 1.5 * 2.0 = 120
-    expect(getItemFlipCash(state.inventory[0], state)).toBe(120);
-    // 5 * 1.5 * 2.0 = 15
-    expect(getItemFlipCash(state.inventory[1], state)).toBe(15);
+    // Math.round(40 * 0.45 * 1.5 * 2.0) = 54 (> $40 costPaid = profit!)
+    expect(getItemFlipCash(boosted.inventory[0], boosted)).toBe(54);
+    expect(getItemFlipCash(boosted.inventory[0], boosted)).toBeGreaterThan(
+      boosted.inventory[0].costPaid,
+    );
+    // Math.round(10 * 0.5 * 1.5 * 2.0) = 15 (> $10 costPaid = profit!)
+    expect(getItemFlipCash(boosted.inventory[1], boosted)).toBe(15);
 
-    const afterSingle = sellFlipItem(state, 'inv-1');
-    expect(afterSingle.cash).toBe(25 + 120);
+    const afterSingle = sellFlipItem(boosted, 'inv-1');
+    expect(afterSingle.cash).toBe(25 + 54);
     expect(afterSingle.inventory).toHaveLength(1);
     expect(afterSingle.totalItemsFlipped).toBe(1);
 
-    const afterAll = sellAllFlipItems(state);
-    expect(afterAll.cash).toBe(25 + 120 + 15);
+    const afterAll = sellAllFlipItems(boosted);
+    expect(afterAll.cash).toBe(25 + 54 + 15);
     expect(afterAll.inventory).toHaveLength(0);
     expect(afterAll.totalItemsFlipped).toBe(2);
   });
@@ -451,6 +480,7 @@ describe('perks, upgrades, and auto-flipper', () => {
       shortLabel: 'LIMIT+',
       rarity: 'rare',
       cost: 10,
+      resaleRatio: 0,
       baseValue: 0,
       perk: {
         kind: 'credit_limit_flat',
@@ -468,6 +498,7 @@ describe('perks, upgrades, and auto-flipper', () => {
       shortLabel: 'LIM x1.2',
       rarity: 'epic',
       cost: 10,
+      resaleRatio: 0,
       baseValue: 0,
       perk: {
         kind: 'credit_limit_pct',
@@ -547,7 +578,8 @@ describe('perks, upgrades, and auto-flipper', () => {
           name: 'Instant Ramen Pack',
           shortLabel: 'RAMEN',
           rarity: 'common',
-          costPaid: 3,
+          costPaid: 20,
+          resaleRatio: 0.5,
           baseValue: 10,
           iconId: 'ramen',
           acquiredAtSeconds: 0,
@@ -558,7 +590,8 @@ describe('perks, upgrades, and auto-flipper', () => {
           name: 'Instant Ramen Pack',
           shortLabel: 'RAMEN',
           rarity: 'common',
-          costPaid: 3,
+          costPaid: 24,
+          resaleRatio: 0.5,
           baseValue: 12,
           iconId: 'ramen',
           acquiredAtSeconds: 0,
@@ -650,14 +683,14 @@ describe('payCard modes (min, sweetspot, custom)', () => {
     expect(afterMin.cash).toBe(45);
     expect(afterMin.totalPaidOff).toBe(5);
 
-    // High balance where percentage exceeds $5
+    // High balance where percentage exceeds $5 (3% of $600 = $18)
     const highBal: GameState = {
       ...state,
       cash: 500,
-      cards: [{ ...base.cards[0], creditLimit: 1000, balance: 600 }], // 5% = 30
+      cards: [{ ...base.cards[0], creditLimit: 1000, balance: 600 }],
     };
     expect(computeCardPaymentAmount(highBal, highBal.cards[0].id, 'min')).toBe(
-      30,
+      18,
     );
   });
 
@@ -721,7 +754,16 @@ describe('billing-cycle credit score rebalance, trolley ticks, and card cycles',
     const state: GameState = {
       ...base,
       creditScore: 300,
-      cards: [{ ...base.cards[0], balance: 10, creditLimit: 100, apr: 0, billingCycleSeconds: 999 }],
+      cards: [
+        {
+          ...base.cards[0],
+          balance: 13, // +$2 cycleFee -> $15, -$5 autopay -> $10 (10% sweetspot)
+          creditLimit: 100,
+          apr: 0,
+          cycleFee: 2,
+          autopayMin: true,
+        },
+      ],
     };
 
     // Tick 29.9s (119 * 0.25s = 29.75s, plus 0.15s = 29.9s)
@@ -741,6 +783,12 @@ describe('billing-cycle credit score rebalance, trolley ticks, and card cycles',
 
     const summary = at300.lastStatementSummary!;
     expect(summary.cycleNumber).toBe(1);
+    expect(summary.cycleFeesCharged).toBe(2);
+    expect(summary.autopayPaid).toBe(5);
+    expect(summary.missedPayments).toBe(0);
+    expect(summary.lateFeesCharged).toBe(0);
+    expect(summary.missedPaymentPenalty).toBe(0);
+    expect(summary.inflationMultiplier).toBe(1);
     expect(summary.utilization).toBeCloseTo(0.1, 6);
     expect(summary.utilizationZone).toBe('sweetspot');
     expect(summary.balanceScale).toBeCloseTo(0.35, 6);
@@ -1003,49 +1051,67 @@ describe('billing-cycle credit score rebalance, trolley ticks, and card cycles',
     }
   });
 
-  it('auto-pays card minimum due and tracks delinquency WITHOUT modifying Credit Score mid-cycle', () => {
+  it('auto-pays card minimum due at billing cycle close and charges lateFee + CS penalty when cash is insufficient', () => {
     const base = createInitialState(503);
 
-    // Sufficient cash for auto-pay (mid-cycle: billingCycleElapsed = 0)
+    // Sufficient cash for autopay at billing cycle close
     const funded: GameState = {
       ...base,
       cash: 50,
       creditScore: 400,
+      billingCycleElapsed: BILLING_CYCLE_SECONDS - 0.1,
       cards: [
         {
           ...base.cards[0],
           balance: 10,
           apr: 0,
-          billingCycleSeconds: 10,
-          cycleElapsedSeconds: 9.8,
+          cycleFee: 2,
+          baseMinPayment: 5,
+          minPaymentRate: 0.03,
+          lateFee: 15,
+          autopayMin: true,
         },
       ],
     };
     const afterFunded = tickGame(funded, 0.25);
-    expect(afterFunded.cards[0].balance).toBe(5);
+    // $10 + $2 cycleFee = $12; autopay deducts $5 -> balance = $7, cash = $45
+    expect(afterFunded.cards[0].balance).toBe(7);
     expect(afterFunded.cash).toBe(45);
     expect(afterFunded.cards[0].delinquentCycles).toBe(0);
-    // CS MUST NOT change mid-cycle!
-    expect(afterFunded.creditScore).toBe(400);
+    expect(afterFunded.lastStatementSummary?.cycleFeesCharged).toBe(2);
+    expect(afterFunded.lastStatementSummary?.autopayPaid).toBe(5);
+    expect(afterFunded.lastStatementSummary?.missedPayments).toBe(0);
+    // Utilization locked at 7% sweetspot -> CS increases!
+    expect(afterFunded.creditScore).toBeGreaterThan(400);
 
-    // Insufficient cash -> delinquency increments, CS still unchanged mid-cycle!
+    // Insufficient cash -> Missed Payment! Adds $15 lateFee, increments delinquency, -25 CS penalty
     const broke: GameState = {
       ...base,
       cash: 1,
       creditScore: 400,
+      billingCycleElapsed: BILLING_CYCLE_SECONDS - 0.1,
       cards: [
         {
           ...base.cards[0],
           balance: 10,
           apr: 0,
-          billingCycleSeconds: 10,
-          cycleElapsedSeconds: 9.8,
+          cycleFee: 2,
+          baseMinPayment: 5,
+          minPaymentRate: 0.03,
+          lateFee: 15,
+          autopayMin: true,
         },
       ],
     };
     const afterBroke = tickGame(broke, 0.25);
+    // $10 + $2 cycleFee + $15 lateFee = $27, cash untouched ($1)
+    expect(afterBroke.cards[0].balance).toBe(27);
+    expect(afterBroke.cash).toBe(1);
     expect(afterBroke.cards[0].delinquentCycles).toBe(1);
-    expect(afterBroke.creditScore).toBe(400);
+    expect(afterBroke.lastStatementSummary?.missedPayments).toBe(1);
+    expect(afterBroke.lastStatementSummary?.lateFeesCharged).toBe(15);
+    expect(afterBroke.lastStatementSummary?.missedPaymentPenalty).toBe(25);
+    expect(afterBroke.creditScore).toBeLessThan(380);
   });
 });
 
@@ -1076,7 +1142,8 @@ describe('card unlocking and active card switching', () => {
       shortLabel: 'PALLET',
       rarity: 'rare',
       cost: 500,
-      baseValue: 750,
+      resaleRatio: 0.5,
+      baseValue: 250,
       iconId: 'pallet',
       x: 200,
       speed: 32,
@@ -1133,7 +1200,8 @@ describe('win condition ($1T debt AND CS >= 670)', () => {
       shortLabel: 'BOND',
       rarity: 'legendary',
       cost: 1_000_000,
-      baseValue: 1_200_000,
+      resaleRatio: 0.5,
+      baseValue: 500_000,
       iconId: 'bond',
       x: 220,
       speed: 32,
@@ -1158,36 +1226,394 @@ describe('win condition ($1T debt AND CS >= 670)', () => {
 });
 
 describe('saveStore', () => {
-  it('round-trips a v3 GameState and rejects incompatible schemas or invalid billing fields', () => {
+  it('round-trips a v4 GameState and rejects incompatible schemas or invalid billing/card fields', () => {
     const storage = createMemoryStorage();
     let state = createInitialState(808);
     state = advanceSeconds(state, 1.5, 0.25);
 
-    expect(SAVE_SCHEMA_VERSION).toBe(3);
-    expect(SAVE_STORAGE_KEY).toBe('shamshack_save_v3');
+    expect(SAVE_SCHEMA_VERSION).toBe(4);
+    expect(SAVE_STORAGE_KEY).toBe('shamshack_save_v4');
     expect(hasSave(storage)).toBe(false);
     expect(saveGame(state, storage)).toBe(true);
     expect(hasSave(storage)).toBe(true);
     expect(loadGame(storage)).toEqual(state);
 
-    // Reject older schema version (v2)
+    // Reject older schema version (v3)
     storage.setItem(
       SAVE_STORAGE_KEY,
-      JSON.stringify({ schemaVersion: 2, savedAt: new Date().toISOString(), state }),
+      JSON.stringify({ schemaVersion: 3, savedAt: new Date().toISOString(), state }),
     );
     expect(loadGame(storage)).toBeNull();
 
-    // Reject v3 save missing billingCycleNumber / billingCycleElapsed
+    // Reject v4 save missing billingCycleNumber / bankruptReason
     const corrupted = { ...state } as Partial<GameState>;
-    delete corrupted.billingCycleNumber;
+    delete corrupted.bankruptReason;
     storage.setItem(
       SAVE_STORAGE_KEY,
-      JSON.stringify({ schemaVersion: 3, savedAt: new Date().toISOString(), state: corrupted }),
+      JSON.stringify({ schemaVersion: 4, savedAt: new Date().toISOString(), state: corrupted }),
     );
     expect(loadGame(storage)).toBeNull();
 
     clearSave(storage);
     expect(hasSave(storage)).toBe(false);
     expect(loadGame(storage)).toBeNull();
+  });
+});
+
+describe('SHAM-007: resale depreciation, cashback bonus, autopay/fees, 5-cycle inflation, and bankruptcy', () => {
+  it('depreciates normal items below buy price at 1.0x Sell Power, flips rare items for profit, and turns profitable with Sell Power perks', () => {
+    const base = createInitialState(901);
+
+    // Normal item ($20 cost, 0.40 resaleRatio) -> sells for $8 (< $20) at 1.0x Sell Power
+    const normalItem = { cost: 20, resaleRatio: 0.4 };
+    expect(getItemFlipCash(normalItem, base)).toBe(8);
+    expect(getItemFlipCash(normalItem, base)).toBeLessThan(normalItem.cost);
+
+    // Rare flipper item ($20 cost, 1.15 resaleRatio) -> sells for $23 (> $20) even at 1.0x
+    const rareFlipper = { cost: 20, resaleRatio: 1.15 };
+    expect(getItemFlipCash(rareFlipper, base)).toBe(23);
+    expect(getItemFlipCash(rareFlipper, base)).toBeGreaterThan(rareFlipper.cost);
+
+    // Pure perk item (resaleRatio === 0) -> returns 0
+    expect(getItemFlipCash({ cost: 50, resaleRatio: 0 }, base)).toBe(0);
+
+    // Stack Sell Power to 3.0x -> normal $20 item (0.40 ratio) flips for Math.round(20 * 0.4 * 3.0) = $24 (PROFIT!)
+    const stacked: GameState = {
+      ...base,
+      perks: [
+        {
+          id: 'perk-sp-stack',
+          name: 'Mega Hustle',
+          kind: 'sell_power',
+          amountPerStack: 0.5,
+          count: 4, // 1.0 + 2.0 = 3.0x
+        },
+      ],
+    };
+    expect(getItemFlipCash(normalItem, stacked)).toBe(24);
+    expect(getItemFlipCash(normalItem, stacked)).toBeGreaterThan(normalItem.cost);
+  });
+
+  it('applies cashback_bonus perks on top of card cashbackRate during trolley purchases', () => {
+    const base = createInitialState(902);
+    const item: TrolleyItemInstance = {
+      instanceId: 'cb-item',
+      templateId: 'thrift-store-tshirt',
+      name: 'Thrift Store T-Shirt',
+      shortLabel: 'T-SHIRT',
+      rarity: 'common',
+      cost: 50,
+      resaleRatio: 0.4,
+      baseValue: 20,
+      iconId: 'tshirt',
+      x: 150,
+      speed: 32,
+    };
+    const state: GameState = {
+      ...base,
+      cash: 25,
+      trolley: [item],
+      perks: [
+        {
+          id: 'cb-boost',
+          name: 'Cashback Skimmer',
+          kind: 'cashback_bonus',
+          amountPerStack: 0.04,
+          count: 1, // +4% cashback bonus -> 1% card + 4% bonus = 5% total
+        },
+      ],
+    };
+
+    expect(computeStats(state).cashbackBonus).toBeCloseTo(0.04, 6);
+    const afterBuy = buyTrolleyItem(state, 'cb-item');
+    // 5% of $50 = $2.50 cashback -> cash = $27.50
+    expect(afterBuy.cash).toBe(27.5);
+  });
+
+  it('scales minimum payments per card tier, charges cycleFee before utilization lock, and supports toggleCardAutopay + manual paidThisCycle', () => {
+    let state = createInitialState(903, TEST_CATALOG);
+    state = { ...state, creditScore: 600, cash: 500 };
+    state = unlockCard(state, TEST_GOLD_CARD.id, TEST_CATALOG);
+
+    const starter = state.cards.find((c) => c.id === 'shamshack-credit-builder')!;
+    const gold = state.cards.find((c) => c.id === TEST_GOLD_CARD.id)!;
+
+    // Higher-tier Gold card requires higher minimum payment than Starter
+    expect(getCardMinimumPayment({ ...starter, balance: 0 })).toBe(0);
+    expect(getCardMinimumPayment({ ...starter, balance: 3 })).toBe(3); // capped by balance
+    expect(getCardMinimumPayment({ ...starter, balance: 80 })).toBe(5); // baseMinPayment $5 > ceil(2.4)
+    expect(getCardMinimumPayment({ ...gold, balance: 500 })).toBe(50); // baseMinPayment $50 > ceil(20)
+    expect(getCardMinimumPayment({ ...gold, balance: 2000 })).toBe(80); // ceil(2000 * 0.04) = 80 > 50
+    expect(computeStats(state).totalCycleFees).toBe(2 + 15);
+
+    // toggleCardAutopay flips autopayMin cleanly per card
+    expect(starter.autopayMin).toBe(true);
+    expect(gold.autopayMin).toBe(true);
+    state = toggleCardAutopay(state, starter.id);
+    expect(state.cards.find((c) => c.id === starter.id)!.autopayMin).toBe(false);
+    expect(state.cards.find((c) => c.id === gold.id)!.autopayMin).toBe(true);
+    state = toggleCardAutopay(state, starter.id);
+    expect(state.cards.find((c) => c.id === starter.id)!.autopayMin).toBe(true);
+
+    // Verify cycleFee is added BEFORE utilization is locked:
+    // Single card, autopay OFF, $0 balance, $100 limit, $10 cycleFee -> cycleFee adds $10 -> 10% sweetspot!
+    const feeUtilTest: GameState = {
+      ...createInitialState(904),
+      creditScore: 400,
+      cash: 100,
+      billingCycleElapsed: BILLING_CYCLE_SECONDS - 0.1,
+      cards: [
+        {
+          ...createInitialState(904).cards[0],
+          balance: 0,
+          creditLimit: 100,
+          cycleFee: 10,
+          autopayMin: false,
+          apr: 0,
+        },
+      ],
+    };
+    const afterFeeUtil = tickGame(feeUtilTest, 0.25);
+    expect(afterFeeUtil.cards[0].balance).toBe(10);
+    expect(afterFeeUtil.lastStatementSummary?.cycleFeesCharged).toBe(10);
+    expect(afterFeeUtil.lastStatementSummary?.utilization).toBeCloseTo(0.1, 6);
+    expect(afterFeeUtil.lastStatementSummary?.utilizationZone).toBe('sweetspot');
+    expect(afterFeeUtil.lastStatementSummary?.missedPayments).toBe(0);
+
+    // Autopay OFF + carried balance ($40) without manual payment -> Missed Payment!
+    const manualMissState: GameState = {
+      ...createInitialState(905),
+      creditScore: 450,
+      cash: 200,
+      billingCycleElapsed: BILLING_CYCLE_SECONDS - 0.1,
+      cards: [
+        {
+          ...createInitialState(905).cards[0],
+          balance: 40,
+          creditLimit: 100,
+          cycleFee: 2,
+          baseMinPayment: 5,
+          minPaymentRate: 0.03,
+          lateFee: 15,
+          autopayMin: false,
+          paidThisCycle: 0,
+          apr: 0,
+        },
+      ],
+    };
+    const afterManualMiss = tickGame(manualMissState, 0.25);
+    expect(afterManualMiss.cards[0].balance).toBe(40 + 2 + 15);
+    expect(afterManualMiss.cards[0].delinquentCycles).toBe(1);
+    expect(afterManualMiss.lastStatementSummary?.missedPayments).toBe(1);
+    expect(afterManualMiss.lastStatementSummary?.lateFeesCharged).toBe(15);
+    expect(afterManualMiss.lastStatementSummary?.missedPaymentPenalty).toBe(25);
+    expect(afterManualMiss.creditScore).toBeLessThan(425);
+
+    // Autopay OFF + manual payment >= requiredMin -> NO missed payment, and paidThisCycle resets to 0!
+    const manualPaid = payCard(manualMissState, manualMissState.cards[0].id, 'min');
+    expect(manualPaid.cards[0].paidThisCycle).toBe(5);
+    const afterManualOk = tickGame(manualPaid, 0.25);
+    expect(afterManualOk.lastStatementSummary?.missedPayments).toBe(0);
+    expect(afterManualOk.lastStatementSummary?.lateFeesCharged).toBe(0);
+    expect(afterManualOk.cards[0].paidThisCycle).toBe(0);
+    expect(afterManualOk.cards[0].delinquentCycles).toBe(0);
+  });
+
+  it('applies 5-cycle inflation (1.0x cycles 1-5, 1.2x cycle 6, 1.44x cycle 11) and scales spawned trolley item prices', () => {
+    expect(computeInflationMultiplier(1)).toBe(1);
+    expect(computeInflationMultiplier(5)).toBe(1);
+    expect(computeInflationMultiplier(6)).toBe(1.2);
+    expect(computeInflationMultiplier(10)).toBe(1.2);
+    expect(computeInflationMultiplier(11)).toBe(1.44);
+    expect(computeInflationMultiplier(16)).toBe(1.728);
+
+    const singleItemCatalog: GameCatalog = {
+      cards: STARTER_FALLBACK_CATALOG.cards,
+      upgrades: [],
+      items: [
+        {
+          id: 'test-brick',
+          name: 'Test Brick',
+          shortLabel: 'BRICK',
+          tier: 1,
+          rarity: 'common',
+          cost: 10,
+          resaleRatio: 0.5,
+          baseValue: 5,
+          minCreditScore: 200,
+          iconId: 'brick',
+          flavor: 'A $10 benchmark brick.',
+        },
+      ],
+    };
+
+    const spawnAtCycle = (cycle: number) => {
+      const base = createInitialState(906, singleItemCatalog);
+      const ready: GameState = {
+        ...base,
+        billingCycleNumber: cycle,
+        trolley: [],
+        trolleySpawnCooldown: 0.05,
+        cards: [{ ...base.cards[0], creditLimit: 500 }],
+      };
+      expect(computeStats(ready).inflationMultiplier).toBe(
+        computeInflationMultiplier(cycle),
+      );
+      const next = tickGame(ready, 0.1, singleItemCatalog);
+      expect(next.trolley).toHaveLength(1);
+      return next.trolley[0];
+    };
+
+    const c1 = spawnAtCycle(1);
+    expect(c1.cost).toBe(10);
+    expect(c1.baseValue).toBe(5);
+
+    const c6 = spawnAtCycle(6);
+    expect(c6.cost).toBe(12); // round(10 * 1.2)
+    expect(c6.baseValue).toBe(6); // round(12 * 0.5)
+
+    const c11 = spawnAtCycle(11);
+    expect(c11.cost).toBe(14); // round(10 * 1.44 = 14.4) = 14
+    expect(c11.baseValue).toBe(7); // round(14 * 0.5)
+  });
+
+  it('triggers bankruptcy (status = lost) when unable to afford any trolley item with empty Flip Tray, AND on default with $0 cash and maxed cards', () => {
+    // Condition 2: Empty flip tray + cash + availableCredit < cheapest trolley item
+    const base = createInitialState(907);
+    const strapped: GameState = {
+      ...base,
+      cash: 2,
+      inventory: [],
+      cards: [{ ...base.cards[0], creditLimit: 100, balance: 97, apr: 0 }], // $3 available -> $2 + $3 = $5 < $10
+      trolley: [
+        {
+          instanceId: 'pricey-1',
+          templateId: 'thrift-store-tshirt',
+          name: 'Thrift Store T-Shirt',
+          shortLabel: 'T-SHIRT',
+          rarity: 'common',
+          cost: 10,
+          resaleRatio: 0.4,
+          baseValue: 4,
+          iconId: 'tshirt',
+          x: 200,
+          speed: 32,
+        },
+      ],
+    };
+
+    expect(checkBankruptcy(strapped, false)).toEqual({
+      bankrupt: true,
+      reason: 'No flip items left and cannot afford any trolley item.',
+    });
+
+    const lostOnTick = tickGame(strapped, 0.1);
+    expect(lostOnTick.status).toBe('lost');
+    expect(lostOnTick.bankruptReason).toBe(
+      'No flip items left and cannot afford any trolley item.',
+    );
+
+    // NOT bankrupt if Flip Tray still has a sellable item!
+    const withFlipItem: GameState = {
+      ...strapped,
+      inventory: [
+        {
+          instanceId: 'lifeline',
+          templateId: 'thrift-store-tshirt',
+          name: 'Thrift Store T-Shirt',
+          shortLabel: 'T-SHIRT',
+          rarity: 'common',
+          costPaid: 10,
+          resaleRatio: 0.4,
+          baseValue: 4,
+          iconId: 'tshirt',
+          acquiredAtSeconds: 1,
+        },
+      ],
+    };
+    expect(checkBankruptcy(withFlipItem, false).bankrupt).toBe(false);
+    expect(tickGame(withFlipItem, 0.1).status).toBe('running');
+
+    // Condition 2 triggered immediately after buyTrolleyItem when buying a pure perk leaves $0 available + insufficient cash
+    const lastGasp: GameState = {
+      ...base,
+      cash: 0,
+      inventory: [],
+      cards: [{ ...base.cards[0], creditLimit: 100, balance: 90, cashbackRate: 0, apr: 0 }],
+      trolley: [
+        {
+          instanceId: 'pure-perk-drain',
+          templateId: 'four-leaf-receipt',
+          name: 'Four-Leaf Receipt',
+          shortLabel: 'RECEIPT',
+          rarity: 'rare',
+          cost: 10,
+          resaleRatio: 0,
+          baseValue: 0,
+          perk: { kind: 'luck', amount: 0.25, label: '+25% Luck' },
+          iconId: 'receipt',
+          x: 100,
+          speed: 32,
+        },
+        {
+          instanceId: 'unaffordable-next',
+          templateId: 'thrift-store-tshirt',
+          name: 'Thrift Store T-Shirt',
+          shortLabel: 'T-SHIRT',
+          rarity: 'common',
+          cost: 10,
+          resaleRatio: 0.4,
+          baseValue: 4,
+          iconId: 'tshirt',
+          x: 260,
+          speed: 32,
+        },
+      ],
+    };
+    const lostOnBuy = buyTrolleyItem(lastGasp, 'pure-perk-drain');
+    expect(lostOnBuy.status).toBe('lost');
+    expect(lostOnBuy.bankruptReason).toBe(
+      'No flip items left and cannot afford any trolley item.',
+    );
+
+    // Condition 1: Defaulted on statement close with $0 cash and all cards maxed out (even with items in inventory)
+    const defaultMaxed: GameState = {
+      ...base,
+      cash: 0,
+      creditScore: 400,
+      billingCycleElapsed: BILLING_CYCLE_SECONDS - 0.1,
+      cards: [
+        {
+          ...base.cards[0],
+          creditLimit: 100,
+          balance: 100,
+          cycleFee: 2,
+          lateFee: 15,
+          autopayMin: true,
+          apr: 0,
+        },
+      ],
+      inventory: [
+        {
+          instanceId: 'held-item',
+          templateId: 'thrift-store-tshirt',
+          name: 'Thrift Store T-Shirt',
+          shortLabel: 'T-SHIRT',
+          rarity: 'common',
+          costPaid: 10,
+          resaleRatio: 0.4,
+          baseValue: 4,
+          iconId: 'tshirt',
+          acquiredAtSeconds: 1,
+        },
+      ],
+      trolley: [],
+    };
+    const lostOnDefault = tickGame(defaultMaxed, 0.25);
+    expect(lostOnDefault.status).toBe('lost');
+    expect(lostOnDefault.bankruptReason).toBe(
+      'Defaulted with $0 cash and all cards maxed out.',
+    );
+    expect(lostOnDefault.lastStatementSummary?.missedPayments).toBe(1);
   });
 });

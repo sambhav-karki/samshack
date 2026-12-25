@@ -44,6 +44,8 @@ function formatPerkStackTotal(perk: PerkStack): string {
       return `+${Math.round(total * 100)}% CS`;
     case 'flip_multiplier':
       return `+${Math.round(total * 100)}% FLIP`;
+    case 'cashback_bonus':
+      return `+${Math.round(total * 100)}% CB`;
   }
 }
 

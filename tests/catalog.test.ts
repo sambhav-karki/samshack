@@ -48,6 +48,7 @@ const ALL_PERK_KINDS: readonly PerkKind[] = [
   'auto_flipper',
   'cs_multiplier',
   'flip_multiplier',
+  'cashback_bonus',
 ];
 
 const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -345,6 +346,7 @@ describe('SHAMSHACK_CATALOG simulation integration', () => {
         shortLabel: sovTranche.shortLabel,
         rarity: sovTranche.rarity,
         cost: sovTranche.cost,
+        resaleRatio: sovTranche.resaleRatio,
         baseValue: sovTranche.baseValue,
         iconId: sovTranche.iconId,
         x: 100 + idx * 80,
