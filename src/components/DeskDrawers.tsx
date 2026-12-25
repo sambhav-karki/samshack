@@ -1,11 +1,14 @@
 import { SHAMSHACK_CATALOG } from '../data';
-import { formatCreditScore, formatCurrency, formatPercent } from '../engine/format';
-import { getUpgradeCost } from '../engine/simulation';
-import type {
-  GameState,
-  GameStats,
-  PerkStack,
-} from '../engine/types';
+import {
+  formatCreditScore,
+  formatCurrency,
+  formatPercent,
+} from '../engine/format';
+import {
+  getCardMinimumPayment,
+  getUpgradeCost,
+} from '../engine/simulation';
+import type { GameState, GameStats, PerkStack } from '../engine/types';
 import { CardSprite } from './CardSprite';
 
 export type DrawerTab = 'CARDS' | 'UPGRADES' | 'PERKS';
@@ -16,15 +19,35 @@ export interface DeskDrawersProps {
   stats: GameStats;
   onSelectCard: (cardId: string) => void;
   onUnlockCard: (templateId: string) => void;
+  onToggleAutopay: (cardId: string) => void;
   onBuyUpgrade: (upgradeId: string) => void;
   onCloseDrawer: () => void;
 }
 
 function formatCompactMoney(amount: number): string {
+  if (amount <= 0) {
+    return '$0';
+  }
   if (amount < 1000 && Number.isInteger(amount)) {
     return `$${amount}`;
   }
-  return formatCurrency(amount, { decimals: amount >= 1000 ? 1 : 0 });
+  if (amount < 1000) {
+    return formatCurrency(amount, { decimals: 0 });
+  }
+  const scaled =
+    amount >= 1e12
+      ? amount / 1e12
+      : amount >= 1e9
+        ? amount / 1e9
+        : amount >= 1e6
+          ? amount / 1e6
+          : amount / 1e3;
+  return formatCurrency(amount, { decimals: scaled >= 100 ? 0 : 1 });
+}
+
+function formatInflation(mult: number): string {
+  const rounded = Number(mult.toFixed(2));
+  return Number.isInteger(rounded) ? `${rounded.toFixed(1)}x` : `${rounded}x`;
 }
 
 function formatPerkStackTotal(perk: PerkStack): string {
@@ -45,7 +68,7 @@ function formatPerkStackTotal(perk: PerkStack): string {
     case 'flip_multiplier':
       return `+${Math.round(total * 100)}% FLIP`;
     case 'cashback_bonus':
-      return `+${Math.round(total * 100)}% CB`;
+      return `+${Number((total * 100).toFixed(1))}% CB`;
   }
 }
 
@@ -55,6 +78,7 @@ export function DeskDrawers({
   stats,
   onSelectCard,
   onUnlockCard,
+  onToggleAutopay,
   onBuyUpgrade,
   onCloseDrawer,
 }: DeskDrawersProps) {
@@ -95,6 +119,10 @@ export function DeskDrawers({
             const isLocked = !isOwned && !canUnlock;
 
             const spriteCard = ownedCard ?? template;
+            const minDue = ownedCard
+              ? getCardMinimumPayment(ownedCard)
+              : template.baseMinPayment;
+            const cycleFee = ownedCard ? ownedCard.cycleFee : template.cycleFee;
 
             return (
               <div
@@ -120,14 +148,22 @@ export function DeskDrawers({
                 />
 
                 <div className="card-wallet-info">
-                  <div className="card-wallet-name" title={template.name}>
-                    {template.shortName}
-                  </div>
-                  <div className="card-wallet-specs">
-                    <span>
-                      LIM {formatCompactMoney(spriteCard.creditLimit)}
+                  <div className="card-wallet-top">
+                    <span className="card-wallet-name" title={template.name}>
+                      {template.shortName}
                     </span>
-                    <span>{formatPercent(template.cashbackRate, 1)} CB</span>
+                    <span className="card-wallet-lim">
+                      {formatCompactMoney(spriteCard.creditLimit)}
+                    </span>
+                  </div>
+
+                  <div className="card-wallet-specs">
+                    <span title="Minimum payment due at statement close">
+                      MIN {formatCompactMoney(minDue)}
+                    </span>
+                    <span title="Flat billing cycle fee added every statement">
+                      FEE {formatCompactMoney(cycleFee)}
+                    </span>
                   </div>
 
                   <div className="card-wallet-action-row">
@@ -143,6 +179,21 @@ export function DeskDrawers({
                         onClick={() => onSelectCard(ownedCard!.id)}
                       >
                         SWITCH
+                      </button>
+                    )}
+                    {isOwned && ownedCard && (
+                      <button
+                        type="button"
+                        className={`px-btn px-btn-xs autopay-chip ${
+                          ownedCard.autopayMin
+                            ? 'autopay-chip--on'
+                            : 'autopay-chip--off'
+                        }`}
+                        disabled={!isRunning}
+                        onClick={() => onToggleAutopay(ownedCard.id)}
+                        title={`Toggle autopay minimum for ${ownedCard.name}`}
+                      >
+                        {ownedCard.autopayMin ? 'AUTO:ON' : 'AUTO:OFF'}
                       </button>
                     )}
                     {canUnlock && (
@@ -273,6 +324,12 @@ export function DeskDrawers({
           </span>
         </div>
         <div className="perk-stat-cell">
+          <span className="perk-stat-k">+CASHBACK</span>
+          <span className="perk-stat-v perk-stat-v--good">
+            +{formatPercent(stats.cashbackBonus, 1)}
+          </span>
+        </div>
+        <div className="perk-stat-cell">
           <span className="perk-stat-k">LUCK</span>
           <span className="perk-stat-v">{stats.luck.toFixed(2)}x</span>
         </div>
@@ -283,6 +340,16 @@ export function DeskDrawers({
         <div className="perk-stat-cell">
           <span className="perk-stat-k">CS MULT</span>
           <span className="perk-stat-v">{stats.csMultiplier.toFixed(2)}x</span>
+        </div>
+        <div className="perk-stat-cell">
+          <span className="perk-stat-k">INFLATION</span>
+          <span
+            className={`perk-stat-v${
+              stats.inflationMultiplier > 1 ? ' perk-stat-v--danger' : ''
+            }`}
+          >
+            {formatInflation(stats.inflationMultiplier)}
+          </span>
         </div>
         <div className="perk-stat-cell">
           <span className="perk-stat-k">FLIPPED</span>

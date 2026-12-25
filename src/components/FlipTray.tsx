@@ -1,6 +1,7 @@
 import { formatCurrency } from '../engine/format';
 import { getItemFlipCash } from '../engine/simulation';
 import type { GameState, GameStats, InventoryItem } from '../engine/types';
+import { ItemIcon } from './ItemIcon';
 
 export interface FlipTrayProps {
   state: GameState;
@@ -9,11 +10,22 @@ export interface FlipTrayProps {
   onSellAll: () => void;
 }
 
-function formatCompactPayout(amount: number): string {
+function formatCompactPrice(amount: number): string {
   if (amount < 1000 && Number.isInteger(amount)) {
     return `$${amount}`;
   }
-  return formatCurrency(amount, { decimals: amount >= 1000 ? 1 : 2 });
+  if (amount < 1000) {
+    return formatCurrency(amount, { decimals: 0 });
+  }
+  const scaled =
+    amount >= 1e12
+      ? amount / 1e12
+      : amount >= 1e9
+        ? amount / 1e9
+        : amount >= 1e6
+          ? amount / 1e6
+          : amount / 1e3;
+  return formatCurrency(amount, { decimals: scaled >= 100 ? 0 : 1 });
 }
 
 export function FlipTray({
@@ -61,19 +73,34 @@ export function FlipTray({
             );
           }
 
-          const payout = getItemFlipCash(item, state);
+          const sellCash = getItemFlipCash(item, state);
+          const isProfit = sellCash >= item.costPaid;
+
           return (
             <button
               key={item.instanceId}
               type="button"
-              className={`flip-slot flip-slot--filled flip-slot--${item.rarity}`}
+              className={`flip-slot flip-slot--filled flip-slot--${item.rarity} ${
+                isProfit ? 'flip-slot--profit' : 'flip-slot--loss'
+              }`}
               disabled={state.status !== 'running'}
               onClick={() => onSell(item.instanceId)}
-              title={`Flip ${item.name} for ${formatCurrency(payout)}`}
+              title={`Flip ${item.name} — Paid ${formatCurrency(item.costPaid)} · Sell ${formatCurrency(sellCash)} (${isProfit ? 'PROFIT' : 'LOSS'})`}
             >
-              <span className="flip-slot-name">{item.shortLabel}</span>
-              <span className="flip-slot-cash">
-                +{formatCompactPayout(payout)}
+              <span className="flip-slot-icon">
+                <ItemIcon itemId={item.templateId} name={item.name} size={16} />
+              </span>
+              <span className="flip-slot-prices">
+                <span className="flip-slot-paid">
+                  PD {formatCompactPrice(item.costPaid)}
+                </span>
+                <span
+                  className={`flip-slot-cash ${
+                    isProfit ? 'flip-slot-cash--profit' : 'flip-slot-cash--loss'
+                  }`}
+                >
+                  +{formatCompactPrice(sellCash)}
+                </span>
               </span>
             </button>
           );
@@ -88,7 +115,7 @@ export function FlipTray({
           onClick={onSellAll}
         >
           {canFlipAll
-            ? `FLIP ALL (+${formatCompactPayout(totalFlipCash)})`
+            ? `FLIP ALL (+${formatCompactPrice(totalFlipCash)})`
             : 'FLIP ALL'}
         </button>
       </div>

@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { formatCurrency, formatPercent } from '../engine/format';
-import { computeCardPaymentAmount } from '../engine/simulation';
+import {
+  computeCardPaymentAmount,
+  getCardMinimumPayment,
+} from '../engine/simulation';
 import type {
   CreditCard,
   GameState,
@@ -15,6 +18,7 @@ export interface PayTerminalProps {
   activeCard: CreditCard | undefined;
   onPay: (cardId: string, mode: PayCardMode, customAmount?: number) => void;
   onSelectCard: (cardId: string) => void;
+  onToggleAutopay: (cardId: string) => void;
 }
 
 function formatBtnMoney(amount: number): string {
@@ -24,7 +28,18 @@ function formatBtnMoney(amount: number): string {
   if (amount < 1000 && Number.isInteger(amount)) {
     return `$${amount}`;
   }
-  return formatCurrency(amount, { decimals: amount >= 1000 ? 1 : 2 });
+  if (amount < 1000) {
+    return formatCurrency(amount, { decimals: 2 });
+  }
+  const scaled =
+    amount >= 1e12
+      ? amount / 1e12
+      : amount >= 1e9
+        ? amount / 1e9
+        : amount >= 1e6
+          ? amount / 1e6
+          : amount / 1e3;
+  return formatCurrency(amount, { decimals: scaled >= 100 ? 0 : 1 });
 }
 
 export function PayTerminal({
@@ -33,6 +48,7 @@ export function PayTerminal({
   activeCard,
   onPay,
   onSelectCard,
+  onToggleAutopay,
 }: PayTerminalProps) {
   const [customInput, setCustomInput] = useState<string>('');
 
@@ -56,22 +72,11 @@ export function PayTerminal({
       : 0;
   const cardUtilPct = Math.round(cardUtil * 100);
 
-  const cycleRatio =
-    activeCard.billingCycleSeconds > 0
-      ? Math.max(
-          0,
-          Math.min(
-            1,
-            activeCard.cycleElapsedSeconds / activeCard.billingCycleSeconds,
-          ),
-        )
-      : 0;
+  const cycleRatio = stats.billingCycleProgress;
   const cyclePct = Math.round(cycleRatio * 100);
-  const secondsLeft = Math.max(
-    0,
-    Math.ceil(activeCard.billingCycleSeconds - activeCard.cycleElapsedSeconds),
-  );
+  const secondsLeft = Math.max(0, Math.ceil(stats.billingCycleRemaining));
 
+  const requiredMin = getCardMinimumPayment(activeCard);
   const minPayAmount = computeCardPaymentAmount(state, activeCard.id, 'min');
   const sweetPayAmount = computeCardPaymentAmount(
     state,
@@ -80,7 +85,9 @@ export function PayTerminal({
   );
   const parsedCustom = Number(customInput);
   const validCustomAmount =
-    customInput.trim() !== '' && Number.isFinite(parsedCustom) && parsedCustom > 0
+    customInput.trim() !== '' &&
+    Number.isFinite(parsedCustom) &&
+    parsedCustom > 0
       ? computeCardPaymentAmount(state, activeCard.id, 'custom', parsedCustom)
       : 0;
 
@@ -198,11 +205,38 @@ export function PayTerminal({
       {/* Lower countertop PAY CARD keypad */}
       <div className="terminal-pay-box">
         <div className="terminal-pay-head">
-          <span>PAY CARD</span>
+          <span
+            className="terminal-pay-oblig"
+            title={`Statement obligations: Min payment ${formatCurrency(requiredMin)} due at close, plus ${formatCurrency(activeCard.cycleFee)} cycle fee`}
+          >
+            MIN {formatBtnMoney(requiredMin)} · FEE{' '}
+            {formatBtnMoney(activeCard.cycleFee)}
+          </span>
           <span className="terminal-pay-cb">
-            CB {formatPercent(activeCard.cashbackRate, 1)}
+            CB {formatPercent(activeCard.cashbackRate + stats.cashbackBonus, 1)}
           </span>
         </div>
+
+        <button
+          type="button"
+          className={`px-btn px-btn-xs terminal-autopay-btn ${
+            activeCard.autopayMin
+              ? 'terminal-autopay-btn--on'
+              : 'terminal-autopay-btn--off'
+          }`}
+          disabled={!isRunning}
+          onClick={() => onToggleAutopay(activeCard.id)}
+          title={
+            activeCard.autopayMin
+              ? 'Autopay ON: automatically pays minimum due from Cash at billing cycle close'
+              : 'Autopay OFF: you must pay minimum due manually before cycle close or incur a late fee & -25 CS'
+          }
+        >
+          <span>AUTOPAY: MIN</span>
+          <span className="terminal-autopay-state">
+            {activeCard.autopayMin ? '[ON]' : '[OFF]'}
+          </span>
+        </button>
 
         <div className="terminal-pay-presets">
           <button

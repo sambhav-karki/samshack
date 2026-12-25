@@ -72,6 +72,11 @@ function formatProjectedDelta(projected: number): string {
   return 'EST 0';
 }
 
+function formatInflation(mult: number): string {
+  const rounded = Number(mult.toFixed(2));
+  return Number.isInteger(rounded) ? `${rounded.toFixed(1)}x` : `${rounded}x`;
+}
+
 export function ReceiptHud({
   stats,
   log,
@@ -153,6 +158,18 @@ export function ReceiptHud({
               : ''}
           </span>
         </div>
+
+        {stats.inflationMultiplier > 1 && (
+          <div
+            className="receipt-row receipt-row--inflation"
+            title="5-Cycle Inflation scales trolley item sticker prices every 5 billing cycles"
+          >
+            <span>INFLATION</span>
+            <span className="receipt-infl-val">
+              {formatInflation(stats.inflationMultiplier)}
+            </span>
+          </div>
+        )}
 
         {/* Latest 2-line ledger log */}
         <div className="receipt-log" aria-label="Recent Ledger Activity">

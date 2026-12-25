@@ -92,11 +92,27 @@ body,
 }
 
 .rail-left,
+.rail-center,
 .rail-right {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.inflation-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  background-color: var(--oxblood);
+  color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -455,7 +471,7 @@ body,
 .trolley-rarity-bar {
   display: block;
   width: 100%;
-  height: 4px;
+  height: 3px;
   border-bottom: 1px solid var(--ink);
   flex-shrink: 0;
 }
@@ -480,25 +496,43 @@ body,
   background-color: var(--brass-hi);
 }
 
+.item-icon-img,
+.item-icon-svg {
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .trolley-item-label {
   font-family: 'VT323', 'Courier New', monospace;
-  font-size: 13px;
-  line-height: 1;
+  font-size: 11px;
+  line-height: 0.9;
   font-weight: 700;
   color: var(--ink);
-  padding: 2px 2px 0;
+  padding: 1px 2px 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip;
 }
 
+.trolley-item-mid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  min-height: 18px;
+}
+
 .trolley-item-cost {
   font-family: 'VT323', 'Courier New', monospace;
-  font-size: 16px;
-  line-height: 0.95;
+  font-size: 14px;
+  line-height: 0.9;
   font-weight: 700;
-  color: var(--oxblood);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .trolley-item-badge {
@@ -507,15 +541,22 @@ body,
   padding: 1px 2px 2px;
   font-family: 'VT323', 'Courier New', monospace;
   font-size: 12px;
-  line-height: 1;
+  line-height: 0.95;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   border-top: 1px solid var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-.trolley-item-badge--flip {
+.trolley-item-badge--flip,
+.trolley-item-badge--profit {
   background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.trolley-item-badge--loss {
+  background-color: var(--oxblood);
   color: var(--receipt);
 }
 
@@ -550,7 +591,7 @@ body,
 
 .flip-grid {
   flex: 1;
-  padding: 4px;
+  padding: 3px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(4, 1fr);
@@ -591,7 +632,11 @@ body,
   border-top-width: 3px;
   box-shadow: 1px 1px 0px var(--ink);
   cursor: pointer;
+  flex-direction: row;
+  align-items: center;
   justify-content: space-between;
+  gap: 2px;
+  padding: 1px 3px 1px 2px;
 }
 
 .flip-slot--filled:hover:not(:disabled) {
@@ -623,23 +668,50 @@ body,
   border-top-color: var(--brass-hi);
 }
 
-.flip-slot-name {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 12px;
-  line-height: 0.95;
-  color: var(--ink);
-  white-space: nowrap;
+.flip-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.flip-slot-prices {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
   overflow: hidden;
-  max-width: 100%;
+}
+
+.flip-slot-paid {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 0.85;
+  color: var(--desk-wood);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .flip-slot-cash {
   font-family: 'VT323', 'Courier New', monospace;
   font-size: 13px;
-  line-height: 0.95;
+  line-height: 0.85;
   font-weight: 700;
-  color: var(--bureau-good-dark);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.flip-slot-cash--profit {
+  color: var(--bureau-good-dark);
+}
+
+.flip-slot-cash--loss {
+  color: var(--oxblood);
 }
 
 .flip-footer {
@@ -802,11 +874,11 @@ body,
 
 .terminal-pay-box {
   flex: 1;
-  padding: 5px;
+  padding: 4px 5px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 4px;
+  gap: 3px;
   background-color: var(--terminal-body);
 }
 
@@ -814,10 +886,20 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 4px;
   font-size: 7px;
   line-height: 1;
   color: var(--ink);
   font-weight: 700;
+}
+
+.terminal-pay-oblig {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .terminal-pay-cb {
@@ -826,12 +908,46 @@ body,
   padding: 1px 4px;
   border: 1px solid var(--ink);
   font-size: 6px;
+  white-space: nowrap;
+}
+
+.terminal-autopay-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px;
+  font-size: 6px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.terminal-autopay-btn--on {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.terminal-autopay-btn--on:hover:not(:disabled) {
+  background-color: var(--bureau-good-dark);
+}
+
+.terminal-autopay-btn--off {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.terminal-autopay-btn--off:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
+.terminal-autopay-state {
+  color: var(--brass-hi);
 }
 
 .terminal-pay-presets {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 4px;
 }
 
 .pay-preset-btn {
@@ -839,8 +955,8 @@ body,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 3px;
+  gap: 1px;
+  padding: 3px 3px;
 }
 
 .pay-btn-label {
@@ -850,14 +966,14 @@ body,
 
 .pay-btn-amt {
   font-family: 'VT323', 'Courier New', monospace;
-  font-size: 15px;
-  line-height: 0.9;
+  font-size: 14px;
+  line-height: 0.85;
   font-variant-numeric: tabular-nums;
 }
 
 .terminal-custom-form {
   display: grid;
-  grid-template-columns: 1fr 56px;
+  grid-template-columns: 1fr 54px;
   gap: 4px;
   align-items: stretch;
 }
@@ -865,13 +981,13 @@ body,
 .px-input {
   width: 100%;
   min-width: 0;
-  height: 24px;
+  height: 22px;
   padding: 2px 5px;
   border: 2px solid var(--ink);
   background-color: var(--receipt);
   color: var(--ink);
   font-family: 'VT323', 'Courier New', monospace;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   outline: none;
@@ -887,7 +1003,7 @@ body,
 }
 
 .custom-pay-btn {
-  height: 24px;
+  height: 22px;
   padding: 0 4px;
   font-size: 7px;
 }
@@ -1170,6 +1286,20 @@ body,
 .receipt-row--power {
   border-top: 1px dashed var(--manila-dark);
   padding-top: 2px;
+}
+
+.receipt-row--inflation {
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+.receipt-infl-val {
+  background-color: var(--oxblood);
+  color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  padding: 0 3px;
+  font-size: 13px;
+  line-height: 0.95;
 }
 
 .receipt-log {
@@ -1478,6 +1608,13 @@ body,
   gap: 2px;
 }
 
+.card-wallet-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+}
+
 .card-wallet-name {
   font-size: 7px;
   line-height: 1.05;
@@ -1488,12 +1625,23 @@ body,
   text-overflow: ellipsis;
 }
 
+.card-wallet-lim {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--desk-wood);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .card-wallet-specs {
   display: flex;
   justify-content: space-between;
+  gap: 3px;
   font-family: 'VT323', 'Courier New', monospace;
-  font-size: 13px;
-  line-height: 0.95;
+  font-size: 12px;
+  line-height: 0.9;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -1501,7 +1649,33 @@ body,
 .card-wallet-action-row {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.autopay-chip {
+  font-size: 6px;
+  padding: 2px 4px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.autopay-chip--on {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.autopay-chip--on:hover:not(:disabled) {
+  background-color: var(--bureau-good-dark);
+}
+
+.autopay-chip--off {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.autopay-chip--off:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
 }
 
 .wallet-stamp {
@@ -1600,8 +1774,8 @@ body,
 .perks-stats-grid {
   padding: 5px 5px 4px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
   border-bottom: 2px solid var(--ink);
   background-color: var(--manila-shade);
   flex-shrink: 0;
@@ -1610,16 +1784,19 @@ body,
 .perk-stat-cell {
   background-color: var(--receipt);
   border: 1px solid var(--ink);
-  padding: 3px 4px;
+  padding: 2px 4px;
   display: flex;
   flex-direction: column;
   gap: 1px;
+  min-width: 0;
 }
 
 .perk-stat-k {
   font-size: 6px;
   line-height: 1;
   color: var(--desk-wood);
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .perk-stat-v {
@@ -1629,6 +1806,15 @@ body,
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.perk-stat-v--good {
+  color: var(--bureau-good-dark);
+}
+
+.perk-stat-v--danger {
+  color: var(--oxblood);
 }
 
 .perks-list-wrap {
@@ -1921,6 +2107,46 @@ body,
   white-space: nowrap;
 }
 
+.stmt-settlement-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.stmt-settle-chip {
+  flex: 1;
+  text-align: center;
+  padding: 1px 3px;
+  border: 1px solid var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stmt-settle-chip--auto {
+  background-color: var(--desk-green-dark);
+  color: var(--brass-hi);
+}
+
+.stmt-missed-bar {
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+  background-color: var(--oxblood);
+  color: var(--receipt);
+  text-align: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .stmt-luck-bar {
   padding: 1px 4px;
   border: 1px solid var(--ink);
@@ -2025,4 +2251,31 @@ body,
   display: flex;
   justify-content: center;
   padding-top: 2px;
+}
+
+/* =========================================================================
+   Diegetic BANKRUPT Game Over Modal
+   ========================================================================= */
+.bankrupt-stamp-seal {
+  border: 2px solid var(--ink);
+  background-color: var(--oxblood);
+  color: var(--receipt);
+  padding: 4px 12px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.bankrupt-reason {
+  width: 100%;
+  background-color: var(--receipt);
+  border: 2px solid var(--oxblood);
+  padding: 5px 6px;
+  text-align: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1.05;
+  color: var(--oxblood);
+  font-weight: 700;
 }
