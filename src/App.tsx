@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DeskDrawers, type DrawerTab } from './components/DeskDrawers';
 import { FlipTray } from './components/FlipTray';
+import { IntroScreen } from './components/IntroScreen';
 import { PayTerminal } from './components/PayTerminal';
 import { ReceiptHud } from './components/ReceiptHud';
 import { StatementStamp } from './components/StatementStamp';
@@ -22,7 +23,7 @@ import {
   unlockCard,
 } from './engine/simulation';
 import type { GameState, PayCardMode } from './engine/types';
-import { clearSave, loadGame, saveGame } from './storage/saveStore';
+import { clearSave, hasSave, loadGame, saveGame } from './storage/saveStore';
 import {
   drawerVariants,
   pixelTransformTemplate,
@@ -32,6 +33,7 @@ import {
 } from './styles/animations';
 
 type DeskTab = 'DESK' | DrawerTab;
+type GameScreen = 'intro' | 'playing';
 
 const DESK_TABS: readonly DeskTab[] = ['DESK', 'CARDS', 'UPGRADES', 'PERKS'];
 const BILLING_CYCLE_PIP_COUNT = 8;
@@ -67,6 +69,8 @@ function loadInitialRun(): GameState {
 
 export function App() {
   const [scale, setScale] = useState<number>(computeIntegerScale);
+  const [screen, setScreen] = useState<GameScreen>('intro');
+  const [hasSavedRun, setHasSavedRun] = useState<boolean>(() => hasSave());
   const [state, setState] = useState<GameState>(loadInitialRun);
   const [activeTab, setActiveTab] = useState<DeskTab>('DESK');
   const [paused, setPaused] = useState<boolean>(false);
@@ -86,10 +90,10 @@ export function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Real-time deterministic requestAnimationFrame tick loop
+  // Real-time deterministic requestAnimationFrame tick loop (completely paused on Intro screen)
   const runStatus = state.status;
   useEffect(() => {
-    if (paused || runStatus !== 'running') {
+    if (screen !== 'playing' || paused || runStatus !== 'running') {
       return;
     }
 
@@ -107,10 +111,14 @@ export function App() {
 
     frameId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(frameId);
-  }, [paused, runStatus]);
+  }, [screen, paused, runStatus]);
 
-  // Auto-save every 5 seconds and on page unload
+  // Auto-save every 5 seconds and on page unload (paused while on Intro screen)
   useEffect(() => {
+    if (screen !== 'playing') {
+      return;
+    }
+
     const timer = window.setInterval(() => {
       saveGame(stateRef.current);
     }, 5000);
@@ -124,7 +132,7 @@ export function App() {
       window.clearInterval(timer);
       window.removeEventListener('beforeunload', handleUnload);
     };
-  }, []);
+  }, [screen]);
 
   const applyAndSave = useCallback((updater: (prev: GameState) => GameState) => {
     setState((prev) => {
@@ -195,6 +203,34 @@ export function App() {
     [applyAndSave],
   );
 
+  const handleStartFromIntro = useCallback(() => {
+    clearSave();
+    const freshState = createInitialState(undefined, SHAMSHACK_CATALOG);
+    saveGame(freshState);
+    setState(freshState);
+    setStatementBaselineCycle(0);
+    setPaused(false);
+    setActiveTab('DESK');
+    setHasSavedRun(true);
+    setScreen('playing');
+  }, []);
+
+  const handleContinueFromIntro = useCallback(() => {
+    const loaded = loadGame() ?? createInitialState(undefined, SHAMSHACK_CATALOG);
+    setState(loaded);
+    setStatementBaselineCycle(loaded.lastStatementSummary?.cycleNumber ?? 0);
+    setPaused(false);
+    setActiveTab('DESK');
+    setScreen('playing');
+  }, []);
+
+  const handleReturnToTitle = useCallback(() => {
+    saveGame(stateRef.current);
+    setHasSavedRun(hasSave());
+    setPaused(false);
+    setScreen('intro');
+  }, []);
+
   const handleNewRun = useCallback(() => {
     clearSave();
     const freshSeed = Math.floor(Date.now() % 2_147_483_647) || 1337;
@@ -204,6 +240,7 @@ export function App() {
     setStatementBaselineCycle(0);
     setPaused(false);
     setActiveTab('DESK');
+    setHasSavedRun(true);
   }, []);
 
   const stats = useMemo(() => computeStats(state), [state]);
@@ -244,6 +281,24 @@ export function App() {
   );
   const cycleRemainingSeconds = Math.ceil(stats.billingCycleRemaining);
 
+  if (screen === 'intro') {
+    return (
+      <div className="viewport-letterbox">
+        <div
+          className="pixel-stage pixel-stage--intro"
+          style={{ ['--pixel-scale' as string]: scale }}
+        >
+          <IntroScreen
+            hasSavedRun={hasSavedRun}
+            scale={scale}
+            onPlay={handleStartFromIntro}
+            onContinue={handleContinueFromIntro}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="viewport-letterbox">
       <div
@@ -253,7 +308,14 @@ export function App() {
         {/* Top countertop rail (22px) */}
         <header className="counter-rail">
           <div className="rail-left">
-            <span className="brand-plaque">SHAMSHACK</span>
+            <button
+              type="button"
+              className="brand-plaque brand-plaque--btn"
+              onClick={handleReturnToTitle}
+              title="Save run and return to Title Screen"
+            >
+              SHAMSHACK
+            </button>
             <span className="clock-tag">
               {formatRunClock(stats.elapsedSeconds)}
             </span>
@@ -302,6 +364,14 @@ export function App() {
 
           <div className="rail-right">
             <span className="cash-tray">CASH {formatCurrency(stats.cash)}</span>
+            <button
+              type="button"
+              className="rail-btn rail-btn--title"
+              onClick={handleReturnToTitle}
+              title="Save current run and return to Title Screen"
+            >
+              TITLE
+            </button>
             <button
               type="button"
               className={`rail-btn${paused ? ' rail-btn--paused' : ''}`}
