@@ -1,0 +1,2989 @@
+:root {
+  /* Committed earthy / gritty retro desk palette — NO #000000, NO #ffffff */
+  --ink: #1a1618;
+  --desk-void: #141113;
+  --desk-wood: #4b3224;
+  --desk-wood-dark: #332016;
+  --desk-wood-hi: #664531;
+  --desk-green: #2c4a3e;
+  --desk-green-dark: #20372e;
+  --desk-green-line: #375c4d;
+  --manila: #e3cfa6;
+  --manila-shade: #c7ae7e;
+  --manila-dark: #9c8256;
+  --receipt: #ece4d2;
+  --receipt-shade: #d5cab2;
+  --oxblood: #8c2626;
+  --oxblood-hi: #a83333;
+  --oxblood-dark: #592127;
+  --brass: #c99738;
+  --brass-dark: #8c631c;
+  --brass-hi: #e0b55a;
+  --bureau-good: #3c7a47;
+  --bureau-good-dark: #285430;
+  --terminal-body: #bdb49f;
+  --terminal-shade: #8f8673;
+  --pixel-scale: 1;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--desk-void);
+  color: var(--ink);
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-smooth: never;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.viewport-letterbox {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--desk-void);
+}
+
+/* Exact 640x360 virtual game canvas, whole-integer scaled only */
+.pixel-stage {
+  width: 640px;
+  height: 360px;
+  transform: scale(var(--pixel-scale));
+  transform-origin: center center;
+  background-color: var(--desk-wood);
+  border: 2px solid var(--ink);
+  display: grid;
+  grid-template-rows: 22px 312px 22px;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.pixel-stage--intro {
+  display: block;
+}
+
+/* =========================================================================
+   Top Countertop Rail (22px)
+   ========================================================================= */
+.counter-rail {
+  background-color: var(--desk-wood-dark);
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 5px;
+  color: var(--manila);
+  font-size: 8px;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.rail-left,
+.rail-center,
+.rail-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.inflation-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  background-color: var(--oxblood);
+  color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-plaque {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--brass);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 2px 4px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.brand-plaque--btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 8px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.brand-plaque--btn:hover {
+  background-color: var(--brass-hi);
+}
+
+.brand-plaque--btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+.clock-tag {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--manila-shade);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact 8-block pixel Billing Cycle countdown widget */
+.cycle-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 5px;
+  background-color: var(--desk-green-dark);
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-meter-label {
+  font-size: 7px;
+  line-height: 1;
+  color: var(--manila);
+  font-weight: 700;
+}
+
+.cycle-pip-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px;
+  background-color: var(--desk-wood-dark);
+  border: 1px solid var(--ink);
+}
+
+.cycle-pip {
+  display: block;
+  width: 5px;
+  height: 7px;
+}
+
+.cycle-pip--empty {
+  background-color: var(--desk-green);
+}
+
+.cycle-pip--filled {
+  background-color: var(--brass);
+}
+
+.cycle-pip--sweetspot {
+  background-color: var(--bureau-good);
+}
+
+.cycle-pip--healthy {
+  background-color: var(--brass-hi);
+}
+
+.cycle-pip--inactive {
+  background-color: var(--manila-shade);
+}
+
+.cycle-pip--warning {
+  background-color: var(--oxblood);
+}
+
+.cycle-pip--danger {
+  background-color: var(--oxblood-hi);
+}
+
+.cycle-meter-sec {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  min-width: 18px;
+  text-align: right;
+  color: var(--brass-hi);
+  font-weight: 700;
+}
+
+.cycle-meter-sec--soon {
+  color: var(--receipt);
+  background-color: var(--oxblood);
+  padding: 0 2px;
+}
+
+.cash-tray {
+  background-color: var(--desk-green-dark);
+  color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  padding: 2px 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rail-btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 7px;
+  line-height: 1;
+  padding: 2px 5px;
+  border: 1px solid var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.rail-btn:hover:not(:disabled) {
+  background-color: var(--brass-hi);
+}
+
+.rail-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+}
+
+.rail-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rail-btn--paused {
+  background-color: var(--brass);
+  font-weight: 700;
+}
+
+.rail-btn--title {
+  background-color: var(--manila-shade);
+  color: var(--ink);
+}
+
+.rail-btn--new {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.rail-btn--new:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
+.rail-btn--help {
+  background-color: var(--brass);
+  color: var(--ink);
+  font-weight: 700;
+  padding: 2px 4px;
+  min-width: 15px;
+  text-align: center;
+}
+
+.rail-btn--help:hover:not(:disabled) {
+  background-color: var(--brass-hi);
+}
+
+.scale-tag {
+  background-color: var(--desk-wood);
+  color: var(--manila-shade);
+  border: 1px solid var(--ink);
+  padding: 2px 4px;
+  font-size: 7px;
+}
+
+/* =========================================================================
+   Main Banker's Green Desk Mat (636px x 312px)
+   ========================================================================= */
+.desk-mat {
+  width: 636px;
+  height: 312px;
+  background-color: var(--desk-green);
+  background-image:
+    linear-gradient(var(--desk-green-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-green-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  padding: 4px 5px;
+  display: grid;
+  grid-template-columns: 452px 164px;
+  gap: 6px;
+  border-left: 2px solid var(--desk-wood);
+  border-right: 2px solid var(--desk-wood);
+  overflow: hidden;
+}
+
+.desk-left {
+  width: 452px;
+  height: 304px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.desk-lower-row {
+  width: 452px;
+  height: 198px;
+  display: grid;
+  grid-template-columns: 204px 242px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.panel-head {
+  height: 16px;
+  flex-shrink: 0;
+  background-color: var(--desk-wood-dark);
+  color: var(--manila);
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px;
+  font-size: 7px;
+  line-height: 1;
+}
+
+.panel-head-sub {
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   Trolley Conveyor Tray (452px x 100px; inner track exact 448px x 82px)
+   ========================================================================= */
+.trolley-shell {
+  width: 452px;
+  height: 100px;
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+  background-color: var(--desk-wood-dark);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.trolley-header {
+  height: 14px;
+  flex-shrink: 0;
+  background-color: var(--desk-wood);
+  border-bottom: 1px solid var(--ink);
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 7px;
+  line-height: 1;
+  color: var(--manila);
+}
+
+.trolley-title {
+  font-weight: 700;
+}
+
+.trolley-avail {
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.trolley-track {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--desk-green-dark);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--desk-green-dark) 0px,
+    var(--desk-green-dark) 15px,
+    var(--desk-green) 15px,
+    var(--desk-green) 16px
+  );
+}
+
+.trolley-belt-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background-color: var(--desk-wood-dark);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--desk-wood-hi) 0px,
+    var(--desk-wood-hi) 4px,
+    var(--desk-wood-dark) 4px,
+    var(--desk-wood-dark) 16px
+  );
+  background-size: 16px 6px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.trolley-belt-rail--top {
+  top: 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.trolley-belt-rail--bottom {
+  bottom: 0;
+  height: 8px;
+  background-size: 16px 8px;
+  border-top: 2px solid var(--ink);
+}
+
+.trolley-item {
+  position: absolute;
+  top: 8px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  cursor: pointer;
+  z-index: 2;
+  overflow: hidden;
+  text-align: center;
+}
+
+.trolley-item:hover:not(:disabled) {
+  top: 6px;
+  background-color: var(--receipt);
+}
+
+.trolley-item:active:not(:disabled) {
+  top: 9px;
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.trolley-item--perk {
+  background-color: var(--receipt);
+}
+
+.trolley-item--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background-color: var(--manila-shade);
+}
+
+.trolley-item--common {
+  border-color: var(--ink);
+}
+
+.trolley-item--uncommon {
+  border-color: var(--bureau-good);
+}
+
+.trolley-item--rare {
+  border-color: var(--brass-dark);
+}
+
+.trolley-item--epic {
+  border-color: var(--oxblood);
+}
+
+.trolley-item--legendary {
+  border-color: var(--brass-hi);
+}
+
+.trolley-rarity-bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-bottom: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.rarity-common {
+  background-color: var(--manila-dark);
+}
+
+.rarity-uncommon {
+  background-color: var(--bureau-good);
+}
+
+.rarity-rare {
+  background-color: var(--brass);
+}
+
+.rarity-epic {
+  background-color: var(--oxblood);
+}
+
+.rarity-legendary {
+  background-color: var(--brass-hi);
+}
+
+.item-icon-img,
+.item-icon-svg {
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.trolley-item-label {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 1px 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.trolley-item-mid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  min-height: 18px;
+}
+
+.trolley-item-cost {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trolley-item-badge {
+  display: block;
+  width: 100%;
+  padding: 1px 2px 2px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.95;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  border-top: 1px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.trolley-item-badge--flip,
+.trolley-item-badge--profit {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.trolley-item-badge--loss {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.trolley-item-badge--perk {
+  background-color: var(--ink);
+  color: var(--brass-hi);
+}
+
+/* =========================================================================
+   Flip Tray (204px x 198px)
+   ========================================================================= */
+.flip-tray {
+  width: 204px;
+  height: 198px;
+  border: 2px solid var(--ink);
+  background-color: var(--desk-wood);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.auto-flip-badge {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 1px 3px;
+  font-size: 6px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-grid {
+  flex: 1;
+  padding: 3px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 3px;
+  background-color: var(--desk-green-dark);
+  overflow: hidden;
+}
+
+.flip-slot {
+  appearance: none;
+  border: 1px solid var(--ink);
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.flip-slot--empty {
+  background-color: var(--desk-green);
+  border-style: dashed;
+  border-color: var(--desk-green-line);
+  color: var(--desk-green-line);
+}
+
+.flip-slot-dot {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.flip-slot--filled {
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-top-width: 3px;
+  box-shadow: 1px 1px 0px var(--ink);
+  cursor: pointer;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 1px 3px 1px 2px;
+}
+
+.flip-slot--filled:hover:not(:disabled) {
+  background-color: var(--receipt);
+}
+
+.flip-slot--filled:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.flip-slot--common {
+  border-top-color: var(--manila-dark);
+}
+
+.flip-slot--uncommon {
+  border-top-color: var(--bureau-good);
+}
+
+.flip-slot--rare {
+  border-top-color: var(--brass);
+}
+
+.flip-slot--epic {
+  border-top-color: var(--oxblood);
+}
+
+.flip-slot--legendary {
+  border-top-color: var(--brass-hi);
+}
+
+.flip-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.flip-slot-prices {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.flip-slot-paid {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 0.85;
+  color: var(--desk-wood);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-slot-cash {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.85;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-slot-cash--profit {
+  color: var(--bureau-good-dark);
+}
+
+.flip-slot-cash--loss {
+  color: var(--oxblood);
+}
+
+.flip-footer {
+  height: 24px;
+  flex-shrink: 0;
+  padding: 2px 4px 3px;
+  background-color: var(--desk-wood-dark);
+  border-top: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+}
+
+.flip-all-btn {
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 7px;
+}
+
+/* =========================================================================
+   Pay Terminal (242px x 198px)
+   ========================================================================= */
+.pay-terminal {
+  width: 242px;
+  height: 198px;
+  border: 2px solid var(--ink);
+  background-color: var(--terminal-body);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  color: var(--ink);
+}
+
+.card-switcher {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.card-switcher-idx {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-nav-btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 7px;
+  line-height: 1;
+  padding: 1px 4px;
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+}
+
+.mini-nav-btn:hover {
+  background-color: var(--brass-hi);
+}
+
+.terminal-card-bay {
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--terminal-shade);
+  border-bottom: 2px solid var(--ink);
+}
+
+.terminal-card-slot {
+  flex-shrink: 0;
+  width: 96px;
+  height: 60px;
+}
+
+.terminal-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.terminal-stat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  background-color: var(--desk-green-dark);
+  border: 1px solid var(--ink);
+  padding: 0 4px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--manila);
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-stat-k {
+  color: var(--manila-shade);
+  font-size: 12px;
+}
+
+.terminal-stat-v {
+  color: var(--receipt);
+}
+
+.terminal-stat-v--debt {
+  color: var(--brass-hi);
+}
+
+.terminal-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.terminal-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 6px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.px-bar-track {
+  height: 6px;
+  background-color: var(--desk-green-dark);
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.px-bar-fill {
+  height: 100%;
+}
+
+.px-bar-fill--good {
+  background-color: var(--bureau-good);
+}
+
+.px-bar-fill--brass {
+  background-color: var(--brass);
+}
+
+.px-bar-fill--danger {
+  background-color: var(--oxblood-hi);
+}
+
+.terminal-pay-box {
+  flex: 1;
+  padding: 4px 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  background-color: var(--terminal-body);
+}
+
+.terminal-pay-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 7px;
+  line-height: 1;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.terminal-pay-oblig {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.terminal-pay-cb {
+  background-color: var(--desk-green-dark);
+  color: var(--brass-hi);
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  font-size: 6px;
+  white-space: nowrap;
+}
+
+.terminal-autopay-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px;
+  font-size: 6px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.terminal-autopay-btn--on {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.terminal-autopay-btn--on:hover:not(:disabled) {
+  background-color: var(--bureau-good-dark);
+}
+
+.terminal-autopay-btn--off {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.terminal-autopay-btn--off:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
+.terminal-autopay-state {
+  color: var(--brass-hi);
+}
+
+.terminal-pay-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.pay-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 3px;
+}
+
+.pay-btn-label {
+  font-size: 7px;
+  line-height: 1;
+}
+
+.pay-btn-amt {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-custom-form {
+  display: grid;
+  grid-template-columns: 1fr 54px;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.px-input {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  background-color: var(--receipt);
+  color: var(--ink);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.px-input:focus {
+  background-color: var(--manila);
+}
+
+.px-input:disabled {
+  opacity: 0.55;
+  background-color: var(--receipt-shade);
+}
+
+.custom-pay-btn {
+  height: 22px;
+  padding: 0 4px;
+  font-size: 7px;
+}
+
+/* =========================================================================
+   Isolated CardSprite (96x60 standard & 64x40 compact)
+   ========================================================================= */
+.card-sprite-frame {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  background-color: var(--desk-wood-dark);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.card-sprite-frame--clickable {
+  cursor: pointer;
+}
+
+.card-sprite-frame--clickable:hover {
+  outline: 1px solid var(--brass-hi);
+}
+
+.card-sprite-frame--active {
+  outline: 1px solid var(--brass-hi);
+}
+
+.card-sprite-frame--locked {
+  filter: saturate(0.35) brightness(0.8);
+}
+
+.card-sprite-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.card-sprite-face {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0;
+  overflow: hidden;
+}
+
+.card-sprite-top-band {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.card-sprite-tier-dot {
+  width: 4px;
+  height: 4px;
+  border: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.card-sprite-short {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.85;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.card-sprite-face--compact .card-sprite-top-band {
+  padding: 1px 2px;
+}
+
+.card-sprite-face--compact .card-sprite-short {
+  font-size: 10px;
+}
+
+.card-sprite-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.card-sprite-chip {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--ink);
+  box-shadow: inset 3px 0 0 rgba(236, 228, 210, 0.35);
+}
+
+.card-sprite-face--compact .card-sprite-chip {
+  width: 10px;
+  height: 7px;
+}
+
+.card-sprite-tier-tag {
+  font-size: 6px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.card-sprite-bottom {
+  padding: 0 3px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-sprite-face--compact .card-sprite-bottom {
+  padding: 0 2px 2px;
+  gap: 1px;
+}
+
+.card-sprite-nums {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.card-sprite-face--compact .card-sprite-nums {
+  font-size: 9px;
+}
+
+.card-sprite-util-track {
+  height: 4px;
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.card-sprite-face--compact .card-sprite-util-track {
+  height: 3px;
+}
+
+.card-sprite-util-fill {
+  height: 100%;
+}
+
+.card-sprite-lock-tag {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  background-color: var(--ink);
+  color: var(--manila);
+  font-size: 6px;
+  line-height: 1;
+  padding: 1px 2px;
+}
+
+/* =========================================================================
+   Right Column: Thermal Receipt & Credit Bureau Meter (164px x 304px)
+   ========================================================================= */
+.receipt-zone {
+  width: 164px;
+  height: 304px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.thermal-receipt {
+  flex: 1;
+  min-height: 0;
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.receipt-head {
+  font-size: 7px;
+  font-weight: 700;
+  text-align: center;
+  border-bottom: 1px dashed var(--ink);
+  padding-bottom: 3px;
+  line-height: 1;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-row--debt {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--oxblood);
+  border-bottom: 1px dashed var(--ink);
+  padding-bottom: 2px;
+}
+
+.receipt-progress-track {
+  height: 7px;
+  background-color: var(--receipt-shade);
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.receipt-progress-fill {
+  height: 100%;
+  background-color: var(--oxblood);
+}
+
+.receipt-row--util {
+  margin-top: 2px;
+}
+
+.receipt-zone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.util-stamp {
+  font-size: 6px;
+  line-height: 1;
+  padding: 2px 3px;
+  border: 1px solid var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.util-stamp--stagnant {
+  background-color: var(--manila-shade);
+  color: var(--ink);
+}
+
+.util-stamp--sweet {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.util-stamp--healthy {
+  background-color: var(--brass);
+  color: var(--ink);
+}
+
+.util-stamp--high {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.util-stamp--critical {
+  background-color: var(--oxblood-hi);
+  color: var(--receipt);
+}
+
+.receipt-lim-tag {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.receipt-row--power {
+  border-top: 1px dashed var(--manila-dark);
+  padding-top: 2px;
+}
+
+.receipt-row--inflation {
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+.receipt-infl-val {
+  background-color: var(--oxblood);
+  color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  padding: 0 3px;
+  font-size: 13px;
+  line-height: 0.95;
+}
+
+.receipt-log {
+  margin-top: auto;
+  border-top: 1px dashed var(--ink);
+  padding-top: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.receipt-log-line {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.95;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.receipt-log-line--positive {
+  color: var(--bureau-good-dark);
+}
+
+.receipt-log-line--warning {
+  color: var(--brass-dark);
+}
+
+.receipt-log-line--danger {
+  color: var(--oxblood);
+}
+
+/* Credit Bureau Meter */
+.bureau-box {
+  height: 108px;
+  flex-shrink: 0;
+  background-color: var(--manila);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.bureau-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.bureau-stamp {
+  border: 1px solid var(--ink);
+  padding: 2px 4px;
+  font-size: 7px;
+  line-height: 1;
+}
+
+.bureau-stamp--poor {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.bureau-stamp--fair {
+  background-color: var(--brass);
+  color: var(--ink);
+}
+
+.bureau-stamp--good {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.bureau-score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.bureau-score-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bureau-score-num {
+  font-size: 32px;
+  line-height: 0.85;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Inline 3-second fading pixel delta pop beside the Credit Score counter */
+.bureau-delta-pop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 3px;
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 0.85;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bureau-delta-pop--up {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.bureau-delta-pop--down {
+  background-color: var(--oxblood-hi);
+  color: var(--receipt);
+}
+
+.bureau-cycle-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bureau-est {
+  font-size: 14px;
+  line-height: 0.85;
+  font-weight: 700;
+}
+
+.bureau-est--up {
+  color: var(--bureau-good-dark);
+}
+
+.bureau-est--down {
+  color: var(--oxblood);
+}
+
+.bureau-est--flat {
+  color: var(--manila-dark);
+}
+
+.bureau-scale-tag {
+  font-size: 11px;
+  line-height: 0.85;
+  color: var(--desk-wood);
+  white-space: nowrap;
+}
+
+.bureau-bar {
+  position: relative;
+  height: 10px;
+  background-color: var(--desk-green-dark);
+  border: 2px solid var(--ink);
+}
+
+.bureau-fill {
+  height: 100%;
+}
+
+.bureau-fill--poor {
+  background-color: var(--oxblood-hi);
+}
+
+.bureau-fill--fair {
+  background-color: var(--brass);
+}
+
+.bureau-fill--good {
+  background-color: var(--bureau-good);
+}
+
+.bureau-notch {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background-color: var(--brass-hi);
+}
+
+.bureau-scale-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.bureau-670--ok {
+  color: var(--bureau-good-dark);
+  font-weight: 700;
+}
+
+.bureau-670--need {
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+/* =========================================================================
+   Manila Folder Drawers (CARDS / UPGRADES / PERKS — 452px x 304px)
+   ========================================================================= */
+.drawer-motion-wrap {
+  width: 452px;
+  height: 304px;
+}
+
+.drawer-sheet {
+  width: 452px;
+  height: 304px;
+  background-color: var(--manila);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawer-header {
+  height: 20px;
+  flex-shrink: 0;
+  background-color: var(--desk-wood-dark);
+  color: var(--manila);
+  border-bottom: 2px solid var(--ink);
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 7px;
+  line-height: 1;
+}
+
+.drawer-title {
+  font-weight: 700;
+}
+
+.drawer-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawer-meta {
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* CARDS Drawer (2 cols x 4 rows = 8 cards) */
+.cards-drawer-grid {
+  flex: 1;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 4px 6px;
+  overflow: hidden;
+}
+
+.card-wallet-row {
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  padding: 4px 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.card-wallet-row--active {
+  background-color: var(--manila);
+  box-shadow: inset 2px 0 0 var(--bureau-good);
+}
+
+.card-wallet-row--unlockable {
+  background-color: var(--receipt);
+  border-color: var(--bureau-good);
+}
+
+.card-wallet-row--locked {
+  background-color: var(--manila-shade);
+}
+
+.card-wallet-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: 2px;
+}
+
+.card-wallet-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.card-wallet-name {
+  font-size: 7px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-wallet-lim {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--desk-wood);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-wallet-specs {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-wallet-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.autopay-chip {
+  font-size: 6px;
+  padding: 2px 4px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.autopay-chip--on {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.autopay-chip--on:hover:not(:disabled) {
+  background-color: var(--bureau-good-dark);
+}
+
+.autopay-chip--off {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.autopay-chip--off:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
+.wallet-stamp {
+  display: inline-block;
+  font-size: 6px;
+  line-height: 1;
+  padding: 2px 4px;
+  border: 1px solid var(--ink);
+  font-weight: 700;
+}
+
+.wallet-stamp--active {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.wallet-stamp--locked {
+  background-color: var(--desk-wood-dark);
+  color: var(--manila-shade);
+}
+
+/* UPGRADES Drawer (2 cols x 6 rows = up to 12 upgrades; fits all 11 cleanly) */
+.upgrades-drawer-grid {
+  flex: 1;
+  padding: 4px 5px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 3px 6px;
+  overflow: hidden;
+}
+
+.upgrade-row {
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  padding: 2px 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.upgrade-row--maxed {
+  background-color: var(--manila-shade);
+}
+
+.upgrade-row--locked {
+  background-color: var(--manila-shade);
+  opacity: 0.8;
+}
+
+.upgrade-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.upgrade-name {
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upgrade-lvl {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  color: var(--desk-wood);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.upgrade-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.upgrade-effect {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  color: var(--bureau-good-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* PERKS Drawer */
+.perks-stats-grid {
+  padding: 5px 5px 4px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  border-bottom: 2px solid var(--ink);
+  background-color: var(--manila-shade);
+  flex-shrink: 0;
+}
+
+.perk-stat-cell {
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 2px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.perk-stat-k {
+  font-size: 6px;
+  line-height: 1;
+  color: var(--desk-wood);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.perk-stat-v {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.perk-stat-v--good {
+  color: var(--bureau-good-dark);
+}
+
+.perk-stat-v--danger {
+  color: var(--oxblood);
+}
+
+.perks-list-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 5px;
+  overflow-y: auto;
+  background-color: var(--manila);
+}
+
+.perks-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 16px;
+  color: var(--desk-wood);
+  border: 1px dashed var(--manila-dark);
+}
+
+.perks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.perk-row {
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 3px 6px;
+  display: grid;
+  grid-template-columns: 1fr 34px 96px;
+  align-items: center;
+  gap: 6px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.perk-row-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perk-row-count {
+  text-align: center;
+  background-color: var(--manila);
+  border: 1px solid var(--ink);
+  font-size: 13px;
+}
+
+.perk-row-val {
+  text-align: right;
+  color: var(--bureau-good-dark);
+  font-weight: 700;
+}
+
+/* =========================================================================
+   Tactile Pixel Buttons
+   ========================================================================= */
+.px-btn {
+  appearance: none;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 8px;
+  line-height: 1;
+  padding: 5px 6px;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.px-btn:hover:not(:disabled) {
+  background-color: var(--receipt);
+}
+
+.px-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.px-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.px-btn-xs {
+  font-size: 6px;
+  padding: 3px 5px;
+  border-width: 1px;
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+.px-btn-xs:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.px-btn-primary {
+  background-color: var(--brass);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.px-btn-primary:hover:not(:disabled) {
+  background-color: var(--brass-hi);
+}
+
+.px-btn-danger {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+}
+
+.px-btn-danger:hover:not(:disabled) {
+  background-color: var(--oxblood-hi);
+}
+
+.px-btn-good {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+  font-weight: 700;
+}
+
+.px-btn-good:hover:not(:disabled) {
+  background-color: var(--bureau-good-dark);
+}
+
+/* =========================================================================
+   Bottom Edge Manila Folder Tabs (22px)
+   ========================================================================= */
+.folder-bar {
+  background-color: var(--desk-wood-dark);
+  border-top: 2px solid var(--ink);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.folder-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 7px;
+  line-height: 1;
+  padding: 4px 8px 3px;
+  background-color: var(--manila-shade);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-bottom: none;
+  cursor: pointer;
+}
+
+.folder-tab:hover {
+  background-color: var(--manila);
+}
+
+.folder-tab.active {
+  background-color: var(--manila);
+  padding-top: 6px;
+  font-weight: 700;
+}
+
+.folder-tab--alert {
+  background-color: var(--brass-hi);
+}
+
+.folder-tab-badge {
+  background-color: var(--oxblood);
+  color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 1px 3px;
+  font-size: 6px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.folder-status {
+  margin-left: auto;
+  align-self: center;
+  font-size: 7px;
+  color: var(--manila-shade);
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   Non-Blocking Pixel-Art Statement Stamp Pop-up (640x360 virtual space)
+   Anchored cleanly over the top of the right receipt column so the Bureau
+   score box (bottom-right) and all desk controls remain unobstructed.
+   ========================================================================= */
+.statement-stamp {
+  position: absolute;
+  top: 26px;
+  right: 7px;
+  width: 170px;
+  background-color: var(--manila);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.stmt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 5px;
+  background-color: var(--desk-wood-dark);
+  border-bottom: 2px solid var(--ink);
+  color: var(--manila);
+}
+
+.stmt-cycle-title {
+  font-size: 6px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stmt-outcome {
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.85;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stmt-outcome--pos {
+  background-color: var(--bureau-good);
+  color: var(--receipt);
+}
+
+.stmt-outcome--neg {
+  background-color: var(--oxblood-hi);
+  color: var(--receipt);
+}
+
+.stmt-outcome--flat {
+  background-color: var(--manila-shade);
+  color: var(--ink);
+}
+
+.stmt-body {
+  padding: 4px 5px;
+  background-color: var(--receipt);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stmt-reason {
+  font-size: 6px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 1px dashed var(--manila-dark);
+  padding-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stmt-metrics-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stmt-metric {
+  white-space: nowrap;
+}
+
+.stmt-settlement-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.stmt-settle-chip {
+  flex: 1;
+  text-align: center;
+  padding: 1px 3px;
+  border: 1px solid var(--ink);
+  background-color: var(--manila);
+  color: var(--ink);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 0.9;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stmt-settle-chip--auto {
+  background-color: var(--desk-green-dark);
+  color: var(--brass-hi);
+}
+
+.stmt-missed-bar {
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+  background-color: var(--oxblood);
+  color: var(--receipt);
+  text-align: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stmt-luck-bar {
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  text-align: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.95;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stmt-luck-bar--hit {
+  background-color: var(--brass-hi);
+  color: var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+.stmt-luck-bar--none {
+  background-color: var(--manila-shade);
+  color: var(--desk-wood);
+}
+
+/* =========================================================================
+   Diegetic Win Stamp Overlay ($1T Debt + Good+ 670 CS)
+   ========================================================================= */
+.win-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(26, 22, 24, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.win-dossier {
+  width: 344px;
+  background-color: var(--manila);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0px var(--ink);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.win-stamp-seal {
+  border: 2px solid var(--bureau-good);
+  background-color: var(--receipt);
+  color: var(--bureau-good-dark);
+  padding: 3px 8px;
+  font-size: 8px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.win-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+}
+
+.win-stats-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  padding: 6px;
+}
+
+.win-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 6px;
+  color: var(--desk-wood);
+  font-variant-numeric: tabular-nums;
+}
+
+.win-stat span:last-child {
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.win-stat .win-stat-debt {
+  color: var(--oxblood);
+}
+
+.win-stat .win-stat-score {
+  color: var(--bureau-good-dark);
+}
+
+.win-actions {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+/* =========================================================================
+   Diegetic BANKRUPT Game Over Modal
+   ========================================================================= */
+.bankrupt-stamp-seal {
+  border: 2px solid var(--ink);
+  background-color: var(--oxblood);
+  color: var(--receipt);
+  padding: 4px 12px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.bankrupt-reason {
+  width: 100%;
+  background-color: var(--receipt);
+  border: 2px solid var(--oxblood);
+  padding: 5px 6px;
+  text-align: center;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1.05;
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+/* =========================================================================
+   Pixel-Art Intro / Title Screen (640x360 virtual space, SHAM-011)
+   ========================================================================= */
+.intro-screen {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  background-color: var(--desk-wood);
+  box-shadow:
+    inset 0 2px 0 var(--desk-wood-hi),
+    inset 0 -2px 0 var(--desk-wood-dark),
+    inset 2px 0 0 var(--desk-wood-hi),
+    inset -2px 0 0 var(--desk-wood-dark);
+  position: relative;
+  overflow: hidden;
+}
+
+.intro-mat {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  box-shadow:
+    2px 2px 0px var(--desk-wood-dark),
+    inset 0 0 0 2px var(--desk-green-dark);
+  background-color: var(--desk-green);
+  background-image:
+    linear-gradient(var(--desk-green-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-green-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Flat 2px pixel scanlines (hard pixel stops, zero smooth gradient) */
+.intro-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(26, 22, 24, 0.14) 0px,
+    rgba(26, 22, 24, 0.14) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+/* Brass corner tacks pinning the green mat */
+.intro-tack {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background-color: var(--brass);
+  border: 1px solid var(--ink);
+  box-shadow:
+    1px 1px 0px var(--ink),
+    inset 1px 1px 0px var(--brass-hi);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-tack--tl {
+  top: 8px;
+  left: 8px;
+}
+
+.intro-tack--tr {
+  top: 8px;
+  right: 8px;
+}
+
+.intro-tack--bl {
+  bottom: 8px;
+  left: 8px;
+}
+
+.intro-tack--br {
+  bottom: 8px;
+  right: 8px;
+}
+
+/* Left corner background prop: stacked pixel manila envelopes */
+.intro-prop-envelopes {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 120px;
+  height: 76px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-env {
+  position: absolute;
+  width: 102px;
+  height: 54px;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.intro-env--back {
+  left: 0;
+  top: 0;
+  background-color: var(--manila-dark);
+}
+
+.intro-env--mid {
+  left: 8px;
+  top: 10px;
+  background-color: var(--manila-shade);
+}
+
+.intro-env--top {
+  left: 16px;
+  top: 20px;
+  background-color: var(--manila);
+  display: flex;
+  flex-direction: column;
+}
+
+.intro-env-flap {
+  height: 16px;
+  border-bottom: 2px solid var(--manila-dark);
+  background-color: var(--manila-shade);
+  position: relative;
+}
+
+.intro-env-seal {
+  position: absolute;
+  left: 44px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--oxblood);
+  border: 1px solid var(--ink);
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+.intro-env-body {
+  flex: 1;
+  padding: 8px 6px 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.intro-env-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-env-line {
+  display: block;
+  height: 2px;
+  background-color: var(--manila-dark);
+}
+
+.intro-env-line--long {
+  width: 44px;
+}
+
+.intro-env-line--med {
+  width: 34px;
+}
+
+.intro-env-line--short {
+  width: 24px;
+}
+
+.intro-env-stamp {
+  font-size: 6px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--oxblood);
+  border: 1px solid var(--oxblood);
+  background-color: var(--receipt);
+  padding: 2px 3px;
+}
+
+/* Right corner background prop: thermal receipt slip + starter pixel card */
+.intro-prop-right {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 132px;
+  height: 92px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-receipt-prop {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 80px;
+  height: 82px;
+  background-color: var(--receipt);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-receipt-prop-head {
+  background-color: var(--ink);
+  color: var(--receipt);
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  text-align: center;
+  padding: 3px 2px;
+  border-bottom: 2px solid var(--brass);
+}
+
+.intro-receipt-prop-rows {
+  padding: 5px 5px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-bottom: 1px dashed var(--manila-dark);
+}
+
+.intro-receipt-prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.intro-receipt-prop-debt {
+  color: var(--oxblood);
+}
+
+.intro-receipt-prop-good {
+  color: var(--bureau-good-dark);
+}
+
+.intro-receipt-prop-bars {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-receipt-bar {
+  display: block;
+  height: 2px;
+  background-color: var(--receipt-shade);
+}
+
+.intro-receipt-bar--a {
+  width: 52px;
+}
+
+.intro-receipt-bar--b {
+  width: 36px;
+}
+
+.intro-card-prop {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+}
+
+/* Centerpiece logo & delayed PLAY / CONTINUE action column */
+.intro-center {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 6px;
+}
+
+.intro-marquee-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.intro-subplaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  margin-bottom: -2px;
+  background-color: var(--receipt);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0px var(--ink);
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 700;
+  position: relative;
+  z-index: 2;
+}
+
+.intro-subplaque-pip {
+  width: 4px;
+  height: 4px;
+  background-color: var(--oxblood);
+  border: 1px solid var(--ink);
+}
+
+.intro-marquee-frame {
+  position: relative;
+  padding: 8px;
+  background-color: var(--desk-wood-dark);
+  border: 2px solid var(--ink);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--desk-wood-hi),
+    inset 0 -2px 0 var(--ink);
+}
+
+.intro-rivet {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.intro-rivet--tl {
+  top: 2px;
+  left: 2px;
+}
+
+.intro-rivet--tr {
+  top: 2px;
+  right: 2px;
+}
+
+.intro-rivet--bl {
+  bottom: 2px;
+  left: 2px;
+}
+
+.intro-rivet--br {
+  bottom: 2px;
+  right: 2px;
+}
+
+.intro-marquee-face {
+  background-color: var(--desk-green-dark);
+  border: 2px solid var(--brass);
+  box-shadow:
+    inset 2px 2px 0px var(--ink),
+    inset -2px -2px 0px var(--ink);
+  padding: 12px 20px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.intro-title {
+  margin: 0;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--brass-hi);
+  text-shadow: 3px 3px 0px var(--ink);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.intro-marquee-trim {
+  width: 100%;
+  height: 4px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--brass) 0px,
+    var(--brass) 8px,
+    var(--desk-wood-dark) 8px,
+    var(--desk-wood-dark) 12px,
+    var(--receipt) 12px,
+    var(--receipt) 16px,
+    var(--desk-wood-dark) 16px,
+    var(--desk-wood-dark) 20px
+  );
+}
+
+/* Delayed action button stack — fixed min-height prevents layout jump */
+.intro-actions {
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.intro-action-slot {
+  display: flex;
+  justify-content: center;
+}
+
+.intro-play-btn {
+  appearance: none;
+  min-width: 148px;
+  padding: 9px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+  background-color: var(--brass);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--brass-hi),
+    inset 0 -2px 0 var(--brass-dark);
+  cursor: pointer;
+}
+
+.intro-play-btn:hover {
+  background-color: var(--brass-hi);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--receipt),
+    inset 0 -2px 0 var(--brass);
+}
+
+.intro-play-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    2px 2px 0px var(--ink),
+    inset 0 2px 0 var(--brass-dark);
+}
+
+.intro-play-btn:focus-visible,
+.intro-continue-btn:focus-visible {
+  outline: 2px solid var(--receipt);
+  outline-offset: 2px;
+}
+
+/* Crisp stepped pixel-art right-pointing play caret (8x10 crispEdges SVG) */
+.intro-play-pip {
+  display: block;
+  width: 8px;
+  height: 10px;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.intro-continue-btn {
+  appearance: none;
+  min-width: 112px;
+  padding: 5px 14px;
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 700;
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    2px 2px 0px var(--ink),
+    inset 0 1px 0 var(--receipt),
+    inset 0 -1px 0 var(--manila-shade);
+  cursor: pointer;
+}
+
+.intro-continue-btn:hover {
+  background-color: var(--receipt);
+}
+
+.intro-continue-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--ink);
+}
+
+.intro-scale-plate {
+  position: absolute;
+  right: 12px;
+  bottom: 1px;
+  padding: 1px 4px;
+  background-color: var(--desk-wood-dark);
+  color: var(--manila-shade);
+  border: 1px solid var(--ink);
+  font-size: 6px;
+  line-height: 1;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   Interactive Live-Frame Tutorial Overlay (640x360, SHAM-012)
+   ========================================================================= */
+.receipt-util-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tutorial-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  width: 640px;
+  height: 360px;
+  overflow: hidden;
+}
+
+.tutorial-scrim-svg {
+  position: absolute;
+  inset: 0;
+  width: 640px;
+  height: 360px;
+  display: block;
+  pointer-events: auto;
+}
+
+.tutorial-spotlight-frame {
+  position: absolute;
+  border: 2px solid var(--brass-hi);
+  outline: 1px solid var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  pointer-events: none;
+  z-index: 61;
+}
+
+.tutorial-corner {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+}
+
+.tutorial-corner--tl {
+  top: -3px;
+  left: -3px;
+}
+
+.tutorial-corner--tr {
+  top: -3px;
+  right: -3px;
+}
+
+.tutorial-corner--bl {
+  bottom: -3px;
+  left: -3px;
+}
+
+.tutorial-corner--br {
+  bottom: -3px;
+  right: -3px;
+}
+
+.tutorial-tooltip {
+  position: absolute;
+  z-index: 62;
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--receipt),
+    inset 0 -2px 0 var(--manila-shade);
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tutorial-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dashed var(--manila-dark);
+  padding-bottom: 4px;
+}
+
+.tutorial-step-count {
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--receipt);
+  background-color: var(--desk-wood-dark);
+  border: 1px solid var(--ink);
+  padding: 2px 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-step-badge {
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--ink);
+  background-color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+
+.tutorial-tooltip-title {
+  font-size: 8px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tutorial-tooltip-body {
+  margin: 0;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1.1;
+  color: var(--ink);
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 5px 6px;
+}
+
+.tutorial-tooltip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.tutorial-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tutorial-skip-btn {
+  background-color: var(--manila-shade);
+  color: var(--ink);
+}
+
+.tutorial-back-btn {
+  background-color: var(--receipt);
+  color: var(--ink);
+}
+
+.tutorial-next-btn {
+  min-width: 52px;
+  font-weight: 700;
+}
