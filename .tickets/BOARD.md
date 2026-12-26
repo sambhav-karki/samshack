@@ -1,4 +1,4 @@
-# Credit Sim: ShamShack — Ticket Board
+# Credit Roguelike: ShamShack — Ticket Board
 
 > **Win Condition:** Reach **$1,000,000,000,000 ($1T)** in Total Debt while keeping **Credit Score >= 670 (Good+)**.  
 > **Branch Rule:** Branch every ticket from `develop` as `feature/SHAM-XXX-<slug>`. Never commit directly to `master`.
@@ -30,3 +30,4 @@ _None_
 | [SHAM-009](./SHAM-009.md) | 16x16 Pixel ItemIcon Sprites, Resale Color-Coding, Autopay Controls, Inflation HUD & BANKRUPT Modal | `ui-animator` | `feature/SHAM-009-item-icons-autopay-bankrupt-ui` | `SHAM-003`, `SHAM-006`, `SHAM-007`, `SHAM-008` |
 | [SHAM-010](./SHAM-010.md) | QA Audit & Board Sign-Off for Roguelike Systems (SHAM-007 through SHAM-009) | `ticket-pm-qa` | `feature/SHAM-010-qa-and-board-update` | `SHAM-007`, `SHAM-008`, `SHAM-009` |
 | [SHAM-011](./SHAM-011.md) | Pixel-Art Intro / Title Screen (`640x360`) | `ui-animator` | `feature/SHAM-011-pixel-intro-screen` | `SHAM-003`, `SHAM-009` |
+| [SHAM-012](./SHAM-012.md) | Credit Roguelike Rebrand & 5-Step Live-Frame Tutorial Overlay | `ui-animator` | `feature/SHAM-012-rebrand-and-live-tutorial` | `SHAM-011` |

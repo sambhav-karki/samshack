@@ -5,6 +5,11 @@ import {
 } from '../engine/types';
 
 export const SAVE_STORAGE_KEY = 'shamshack_save_v4';
+export const TUTORIAL_STORAGE_KEY = 'shamshack_tutorial_v1';
+
+interface TutorialPreferencePayload {
+  tutorialCompleted: boolean;
+}
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -158,4 +163,40 @@ export function hasSave(
   storage: StorageLike | null = getDefaultStorage(),
 ): boolean {
   return loadGame(storage) !== null;
+}
+
+export function loadTutorialCompleted(
+  storage: StorageLike | null = getDefaultStorage(),
+): boolean {
+  if (!storage) {
+    return false;
+  }
+  try {
+    const raw = storage.getItem(TUTORIAL_STORAGE_KEY);
+    if (!raw) {
+      return false;
+    }
+    const parsed = JSON.parse(raw) as Partial<TutorialPreferencePayload>;
+    return parsed.tutorialCompleted === true;
+  } catch {
+    return false;
+  }
+}
+
+export function saveTutorialCompleted(
+  tutorialCompleted: boolean,
+  storage: StorageLike | null = getDefaultStorage(),
+): boolean {
+  if (!storage) {
+    return false;
+  }
+  const payload: TutorialPreferencePayload = {
+    tutorialCompleted: Boolean(tutorialCompleted),
+  };
+  try {
+    storage.setItem(TUTORIAL_STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
 }

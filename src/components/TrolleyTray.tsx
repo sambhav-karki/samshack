@@ -69,7 +69,11 @@ export function TrolleyTray({
   const beltShift = Math.round((state.elapsedSeconds * 32) % 16);
 
   return (
-    <section className="trolley-shell" aria-label="Trolley Conveyor">
+    <section
+      className="trolley-shell"
+      aria-label="Trolley Conveyor"
+      data-tutorial-target="trolley-tray"
+    >
       <div className="trolley-header">
         <span className="trolley-title">
           TROLLEY CONVEYOR {paused ? '[PAUSED]' : ''}

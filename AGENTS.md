@@ -1,8 +1,8 @@
-# AGENTS.md — Credit Sim: ShamShack
+# AGENTS.md — Credit Roguelike: ShamShack
 
 ## Project Overview
 
-**Credit Sim: ShamShack** is a real-time incremental roguelike inspired by *Sardinky*, built as a **pixel-art indie game** (*Papers, Please*, *Sardinky*, *Balatro*, *Inscryption* in pixel art). Players open increasingly absurd lines of credit, juggle utilization ratios and billing cycles, accept sketchy pre-approved mailers, deploy automated debt-leveraging machines, and stack roguelike modifiers to scale from a single starter card to systemic financial scale.
+**Credit Roguelike: ShamShack** is a real-time incremental roguelike inspired by *Sardinky*, built as a **pixel-art indie game** (*Papers, Please*, *Sardinky*, *Balatro*, *Inscryption* in pixel art). Players open increasingly absurd lines of credit, juggle utilization ratios and billing cycles, accept sketchy pre-approved mailers, deploy automated debt-leveraging machines, and stack roguelike modifiers to scale from a single starter card to systemic financial scale.
 
 ### Core Win & Loss Rules
 

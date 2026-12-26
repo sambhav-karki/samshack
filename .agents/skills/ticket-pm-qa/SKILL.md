@@ -1,6 +1,6 @@
 ---
 name: ticket-pm-qa
-description: Manage Credit Sim ShamShack project tickets, Kanban board, branch hygiene, acceptance criteria, and QA verification in .tickets/BOARD.md and .tickets/SHAM-XXX.md.
+description: Manage Credit Roguelike ShamShack project tickets, Kanban board, branch hygiene, acceptance criteria, and QA verification in .tickets/BOARD.md and .tickets/SHAM-XXX.md.
 ---
 
 # Ticket PM & QA Skill

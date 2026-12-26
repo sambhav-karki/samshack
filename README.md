@@ -1,1 +1,1 @@
-# Credit Sim: ShamShack
+# Credit Roguelike: ShamShack

@@ -7,6 +7,7 @@ import { PayTerminal } from './components/PayTerminal';
 import { ReceiptHud } from './components/ReceiptHud';
 import { StatementStamp } from './components/StatementStamp';
 import { TrolleyTray } from './components/TrolleyTray';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import { SHAMSHACK_CATALOG } from './data';
 import { formatCreditScore, formatCurrency } from './engine/format';
 import {
@@ -23,7 +24,14 @@ import {
   unlockCard,
 } from './engine/simulation';
 import type { GameState, PayCardMode } from './engine/types';
-import { clearSave, hasSave, loadGame, saveGame } from './storage/saveStore';
+import {
+  clearSave,
+  hasSave,
+  loadGame,
+  loadTutorialCompleted,
+  saveGame,
+  saveTutorialCompleted,
+} from './storage/saveStore';
 import {
   drawerVariants,
   pixelTransformTemplate,
@@ -74,12 +82,14 @@ export function App() {
   const [state, setState] = useState<GameState>(loadInitialRun);
   const [activeTab, setActiveTab] = useState<DeskTab>('DESK');
   const [paused, setPaused] = useState<boolean>(false);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(false);
   // Track the highest closed cycle present at mount so reloading a saved game
   // never flashes an old statement stamp or CS delta pop.
   const [statementBaselineCycle, setStatementBaselineCycle] = useState<number>(
     () => state.lastStatementSummary?.cycleNumber ?? 0,
   );
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<GameState>(state);
   stateRef.current = state;
 
@@ -90,10 +100,10 @@ export function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Real-time deterministic requestAnimationFrame tick loop (completely paused on Intro screen)
+  // Real-time deterministic requestAnimationFrame tick loop (completely paused on Intro or Tutorial)
   const runStatus = state.status;
   useEffect(() => {
-    if (screen !== 'playing' || paused || runStatus !== 'running') {
+    if (screen !== 'playing' || paused || tutorialOpen || runStatus !== 'running') {
       return;
     }
 
@@ -111,11 +121,11 @@ export function App() {
 
     frameId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(frameId);
-  }, [screen, paused, runStatus]);
+  }, [screen, paused, tutorialOpen, runStatus]);
 
-  // Auto-save every 5 seconds and on page unload (paused while on Intro screen)
+  // Auto-save every 5 seconds and on page unload (paused while on Intro or Tutorial)
   useEffect(() => {
-    if (screen !== 'playing') {
+    if (screen !== 'playing' || tutorialOpen) {
       return;
     }
 
@@ -132,7 +142,7 @@ export function App() {
       window.clearInterval(timer);
       window.removeEventListener('beforeunload', handleUnload);
     };
-  }, [screen]);
+  }, [screen, tutorialOpen]);
 
   const applyAndSave = useCallback((updater: (prev: GameState) => GameState) => {
     setState((prev) => {
@@ -212,6 +222,7 @@ export function App() {
     setPaused(false);
     setActiveTab('DESK');
     setHasSavedRun(true);
+    setTutorialOpen(!loadTutorialCompleted());
     setScreen('playing');
   }, []);
 
@@ -221,6 +232,7 @@ export function App() {
     setStatementBaselineCycle(loaded.lastStatementSummary?.cycleNumber ?? 0);
     setPaused(false);
     setActiveTab('DESK');
+    setTutorialOpen(false);
     setScreen('playing');
   }, []);
 
@@ -228,7 +240,18 @@ export function App() {
     saveGame(stateRef.current);
     setHasSavedRun(hasSave());
     setPaused(false);
+    setTutorialOpen(false);
     setScreen('intro');
+  }, []);
+
+  const handleOpenTutorial = useCallback(() => {
+    setActiveTab('DESK');
+    setTutorialOpen(true);
+  }, []);
+
+  const handleFinishTutorial = useCallback(() => {
+    saveTutorialCompleted(true);
+    setTutorialOpen(false);
   }, []);
 
   const handleNewRun = useCallback(() => {
@@ -239,6 +262,7 @@ export function App() {
     setState(freshState);
     setStatementBaselineCycle(0);
     setPaused(false);
+    setTutorialOpen(false);
     setActiveTab('DESK');
     setHasSavedRun(true);
   }, []);
@@ -302,6 +326,7 @@ export function App() {
   return (
     <div className="viewport-letterbox">
       <div
+        ref={stageRef}
         className="pixel-stage"
         style={{ ['--pixel-scale' as string]: scale }}
       >
@@ -324,6 +349,7 @@ export function App() {
           <div className="rail-center">
             <div
               className="cycle-meter"
+              data-tutorial-target="cycle-bar"
               title={`Billing Cycle ${stats.billingCycleNumber}: ${cycleRemainingSeconds}s until Credit Bureau statement close`}
               aria-label={`Billing Cycle ${stats.billingCycleNumber}, ${cycleRemainingSeconds} seconds remaining`}
             >
@@ -388,6 +414,15 @@ export function App() {
             >
               NEW
             </button>
+            <button
+              type="button"
+              className="rail-btn rail-btn--help"
+              onClick={handleOpenTutorial}
+              title="Replay interactive tutorial"
+              aria-label="Replay tutorial"
+            >
+              ?
+            </button>
             <span className="scale-tag">{scale}X</span>
           </div>
         </header>
@@ -401,7 +436,7 @@ export function App() {
                 <TrolleyTray
                   state={state}
                   activeCard={activeCard}
-                  paused={paused}
+                  paused={paused || tutorialOpen}
                   onBuy={handleBuyTrolleyItem}
                 />
 
@@ -548,6 +583,16 @@ export function App() {
               </div>
             </motion.div>
           </div>
+        )}
+
+        {/* Interactive 5-Step Spotlight Tutorial Overlay (pauses cycle & trolley) */}
+        {tutorialOpen && (
+          <TutorialOverlay
+            stageRef={stageRef}
+            scale={scale}
+            onComplete={handleFinishTutorial}
+            onSkip={handleFinishTutorial}
+          />
         )}
 
         {/* Diegetic BANKRUPT Game Over Modal */}

@@ -146,7 +146,7 @@ export function IntroScreen({
           >
             <div className="intro-subplaque">
               <span className="intro-subplaque-pip" aria-hidden="true" />
-              <span>CREDIT SIM</span>
+              <span>CREDIT ROGUELIKE</span>
               <span className="intro-subplaque-pip" aria-hidden="true" />
             </div>
 

@@ -137,16 +137,21 @@ export function ReceiptHud({
           />
         </div>
 
-        <div className="receipt-row receipt-row--util">
-          <span>UTIL</span>
-          <span>{formatPercent(stats.utilization, 1)}</span>
-        </div>
+        <div
+          className="receipt-util-group"
+          data-tutorial-target="util-meter"
+        >
+          <div className="receipt-row receipt-row--util">
+            <span>UTIL</span>
+            <span>{formatPercent(stats.utilization, 1)}</span>
+          </div>
 
-        <div className="receipt-zone-row">
-          <span className={`util-stamp ${zone.className}`}>{zone.label}</span>
-          <span className="receipt-lim-tag">
-            LIM {formatCurrency(stats.totalCreditLimit, { decimals: 0 })}
-          </span>
+          <div className="receipt-zone-row">
+            <span className={`util-stamp ${zone.className}`}>{zone.label}</span>
+            <span className="receipt-lim-tag">
+              LIM {formatCurrency(stats.totalCreditLimit, { decimals: 0 })}
+            </span>
+          </div>
         </div>
 
         <div className="receipt-row receipt-row--power">
@@ -190,7 +195,7 @@ export function ReceiptHud({
       </div>
 
       {/* Credit Bureau Meter */}
-      <div className="bureau-box">
+      <div className="bureau-box" data-tutorial-target="bureau-score">
         <div className="bureau-header">
           <span>BUREAU</span>
           <span className={`bureau-stamp ${getTierBadgeClass(stats.creditTier)}`}>

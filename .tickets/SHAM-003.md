@@ -7,7 +7,7 @@
 
 ## Goal
 
-Build the playable `640 × 360` integer-scaled pixel-art desk interface for Credit Sim: ShamShack (*Papers, Please* / *Sardinky* / *Balatro* feel) featuring the sidescrolling Trolley Tray, Flip Tray, countertop Pay Terminal with isolated `<CardSprite />`, live Thermal Receipt + Credit Bureau HUD, edge-tabbed Manila Folder Drawers (`CARDS` / `UPGRADES` / `PERKS`), auto-save integration, and the diegetic Win Stamp overlay.
+Build the playable `640 × 360` integer-scaled pixel-art desk interface for Credit Roguelike: ShamShack (*Papers, Please* / *Sardinky* / *Balatro* feel) featuring the sidescrolling Trolley Tray, Flip Tray, countertop Pay Terminal with isolated `<CardSprite />`, live Thermal Receipt + Credit Bureau HUD, edge-tabbed Manila Folder Drawers (`CARDS` / `UPGRADES` / `PERKS`), auto-save integration, and the diegetic Win Stamp overlay.
 
 ## Acceptance Criteria
 

@@ -1,6 +1,6 @@
 ---
 name: engine-architect
-description: Pure TypeScript simulation engineer owning src/engine/ and tests/ for Credit Sim: ShamShack.
+description: Pure TypeScript simulation engineer owning src/engine/ and tests/ for Credit Roguelike: ShamShack.
 skills:
   - engine-architect
 branch_pattern: feature/SHAM-XXX-<slug>

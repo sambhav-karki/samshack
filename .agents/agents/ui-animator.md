@@ -1,6 +1,6 @@
 ---
 name: ui-animator
-description: Pixel-art indie UI engineer owning src/components/, src/styles/, src/App.tsx, and public/assets/ for Credit Sim: ShamShack.
+description: Pixel-art indie UI engineer owning src/components/, src/styles/, src/App.tsx, and public/assets/ for Credit Roguelike: ShamShack.
 skills:
   - ui-animator
 branch_pattern: feature/SHAM-XXX-<slug>

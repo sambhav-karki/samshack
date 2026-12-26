@@ -1,6 +1,6 @@
 ---
 name: content-designer
-description: Author and balance Credit Sim ShamShack cards, pre-approved mailers, roguelike modifiers, upgrades, and automated debt-leveraging machines in src/data/.
+description: Author and balance Credit Roguelike ShamShack cards, pre-approved mailers, roguelike modifiers, upgrades, and automated debt-leveraging machines in src/data/.
 ---
 
 # Content Designer Skill

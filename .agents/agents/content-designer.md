@@ -1,6 +1,6 @@
 ---
 name: content-designer
-description: Game economy and catalog author owning src/data/ for Credit Sim: ShamShack.
+description: Game economy and catalog author owning src/data/ for Credit Roguelike: ShamShack.
 skills:
   - content-designer
 branch_pattern: feature/SHAM-XXX-<slug>

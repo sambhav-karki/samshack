@@ -289,6 +289,19 @@ body,
   background-color: var(--oxblood-hi);
 }
 
+.rail-btn--help {
+  background-color: var(--brass);
+  color: var(--ink);
+  font-weight: 700;
+  padding: 2px 4px;
+  min-width: 15px;
+  text-align: center;
+}
+
+.rail-btn--help:hover:not(:disabled) {
+  background-color: var(--brass-hi);
+}
+
 .scale-tag {
   background-color: var(--desk-wood);
   color: var(--manila-shade);
@@ -2815,4 +2828,162 @@ body,
   line-height: 1;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   Interactive Live-Frame Tutorial Overlay (640x360, SHAM-012)
+   ========================================================================= */
+.receipt-util-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tutorial-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  width: 640px;
+  height: 360px;
+  overflow: hidden;
+}
+
+.tutorial-scrim-svg {
+  position: absolute;
+  inset: 0;
+  width: 640px;
+  height: 360px;
+  display: block;
+  pointer-events: auto;
+}
+
+.tutorial-spotlight-frame {
+  position: absolute;
+  border: 2px solid var(--brass-hi);
+  outline: 1px solid var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  pointer-events: none;
+  z-index: 61;
+}
+
+.tutorial-corner {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+}
+
+.tutorial-corner--tl {
+  top: -3px;
+  left: -3px;
+}
+
+.tutorial-corner--tr {
+  top: -3px;
+  right: -3px;
+}
+
+.tutorial-corner--bl {
+  bottom: -3px;
+  left: -3px;
+}
+
+.tutorial-corner--br {
+  bottom: -3px;
+  right: -3px;
+}
+
+.tutorial-tooltip {
+  position: absolute;
+  z-index: 62;
+  background-color: var(--manila);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    4px 4px 0px var(--ink),
+    inset 0 2px 0 var(--receipt),
+    inset 0 -2px 0 var(--manila-shade);
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tutorial-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dashed var(--manila-dark);
+  padding-bottom: 4px;
+}
+
+.tutorial-step-count {
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--receipt);
+  background-color: var(--desk-wood-dark);
+  border: 1px solid var(--ink);
+  padding: 2px 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-step-badge {
+  font-size: 7px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--ink);
+  background-color: var(--brass-hi);
+  border: 1px solid var(--ink);
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+
+.tutorial-tooltip-title {
+  font-size: 8px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tutorial-tooltip-body {
+  margin: 0;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1.1;
+  color: var(--ink);
+  background-color: var(--receipt);
+  border: 1px solid var(--ink);
+  padding: 5px 6px;
+}
+
+.tutorial-tooltip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.tutorial-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tutorial-skip-btn {
+  background-color: var(--manila-shade);
+  color: var(--ink);
+}
+
+.tutorial-back-btn {
+  background-color: var(--receipt);
+  color: var(--ink);
+}
+
+.tutorial-next-btn {
+  min-width: 52px;
+  font-weight: 700;
 }
