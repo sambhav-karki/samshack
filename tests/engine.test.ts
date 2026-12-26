@@ -50,8 +50,10 @@ import {
   clearSave,
   hasSave,
   loadGame,
+  loadTutorialCompleted,
   SAVE_STORAGE_KEY,
   saveGame,
+  saveTutorialCompleted,
   type StorageLike,
 } from '../src/storage/saveStore';
 
@@ -1615,5 +1617,20 @@ describe('SHAM-007: resale depreciation, cashback bonus, autopay/fees, 5-cycle i
       'Defaulted with $0 cash and all cards maxed out.',
     );
     expect(lostOnDefault.lastStatementSummary?.missedPayments).toBe(1);
+  });
+
+  it('persists tutorialCompleted in saveStore across clearSave() new-run resets', () => {
+    const storage = createMemoryStorage();
+    expect(loadTutorialCompleted(storage)).toBe(false);
+
+    const state = createInitialState(1234);
+    expect(saveGame(state, storage)).toBe(true);
+    expect(saveTutorialCompleted(true, storage)).toBe(true);
+    expect(loadTutorialCompleted(storage)).toBe(true);
+
+    // Clearing a run save must NOT wipe the tutorialCompleted flag
+    clearSave(storage);
+    expect(hasSave(storage)).toBe(false);
+    expect(loadTutorialCompleted(storage)).toBe(true);
   });
 });

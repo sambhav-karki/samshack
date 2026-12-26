@@ -42,7 +42,11 @@ export function FlipTray({
   const canFlipAll = state.status === 'running' && state.inventory.length > 0;
 
   return (
-    <section className="flip-tray" aria-label="Flip Tray">
+    <section
+      className="flip-tray"
+      aria-label="Flip Tray"
+      data-tutorial-target="flip-tray"
+    >
       <div className="panel-head">
         <span>
           FLIP TRAY {state.inventory.length}/{state.maxInventory}

@@ -7,7 +7,7 @@
 
 ## Goal
 
-Concise description of what this ticket delivers and why it matters for reaching the Credit Sim: ShamShack experience.
+Concise description of what this ticket delivers and why it matters for reaching the Credit Roguelike: ShamShack experience.
 
 ## Acceptance Criteria
 

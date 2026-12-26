@@ -1,4 +1,4 @@
-# Credit Sim: ShamShack — 2D Pixel Art & Asset Manifest
+# Credit Roguelike: ShamShack — 2D Pixel Art & Asset Manifest
 
 Visual Direction: Tactile pixel-art desktop/countertop game (*Papers, Please*, *Sardinky*, *Balatro*, *Inscryption*).
 - **Virtual Base Resolution:** `640 × 360` (16:9), integer-scaled (`1×`, `2×`, `3×`, `4×`, `6×`) with `image-rendering: pixelated; image-rendering: crisp-edges;`.

@@ -350,3 +350,27 @@ export const introDeskPropVariants: Variants = {
     },
   },
 };
+
+/**
+ * Crisp pixel pop-in for each Tutorial Overlay tooltip step (SHAM-012).
+ *
+ * Plain-English breakdown:
+ * - Starts hidden and 4 virtual pixels lower (`y: 4`), then snaps quickly up to
+ *   `y: 0` over 0.12 seconds so advancing between tutorial steps feels tactile.
+ * - Pair with `transformTemplate={pixelTransformTemplate}` to snap to whole pixels.
+ */
+export const tutorialTooltipVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 4,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'tween',
+      duration: 0.12,
+      ease: [0.2, 0.9, 0.2, 1],
+    },
+  },
+};

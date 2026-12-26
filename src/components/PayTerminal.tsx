@@ -144,7 +144,10 @@ export function PayTerminal({
 
       {/* Upper bay: exact 96x60 CardSprite + balance/limit & cycle telemetry */}
       <div className="terminal-card-bay">
-        <div className="terminal-card-slot">
+        <div
+          className="terminal-card-slot"
+          data-tutorial-target="starter-card"
+        >
           <CardSprite card={activeCard} size="standard" active />
         </div>
 
@@ -219,6 +222,7 @@ export function PayTerminal({
 
         <button
           type="button"
+          data-tutorial-target="autopay-toggle"
           className={`px-btn px-btn-xs terminal-autopay-btn ${
             activeCard.autopayMin
               ? 'terminal-autopay-btn--on'
